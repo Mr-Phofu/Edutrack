@@ -1,0 +1,604 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  frame=single,
+  aboveskip=0.6em,
+  belowskip=0.6em
+}
+
+\setlist[itemize]{topsep=0.35em,itemsep=0.2em}
+\setlist[enumerate]{topsep=0.35em,itemsep=0.25em}
+\setlist[description]{style=nextline,font=\bfseries}
+
+\title{EduTrack Group Meeting Briefing}
+\author{CMPG224 Group 4}
+\date{9 October 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This is a speaking script, not a marketing flyer. Every URL, function name, formula and demo account below was checked against the Django app in \path{studentManagement/} in this repository. Read the paragraphs aloud. When someone asks ``where is that in the code?'', give the file and the function. Do not invent PostgreSQL, bcrypt, ReportLab, or an automated 3--5 year archive job: those appear in the SDD, not in this codebase.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%----------------------------------------------------------------------
+\section{How to use this briefing}
+%----------------------------------------------------------------------
+
+Start with Section~\ref{sec:what} if you have sixty seconds. If the room wants a walkthrough, follow Section~\ref{sec:flow} as if you were clicking the site. If they ask how a feature is built, jump to the matching subsection in Section~\ref{sec:backend}. Keep Section~\ref{sec:faq} open for viva questions.
+
+The source of truth for this document is the Django project in this repository:
+
+\begin{lstlisting}
+studentManagement/
+\end{lstlisting}
+
+This is Group 4's EduTrack project. SWE\_G4 is the other group remote.
+
+Feature Tracker \path{STATUS.md} is useful as a map of FR numbers. It is not the running app. The HTML file \path{docs/index.html} is documentation only: it has no Django URL. A shorter Markdown briefing is \path{docs/TEAM\_GUIDE.md}.
+
+%----------------------------------------------------------------------
+\section{What EduTrack is}
+\label{sec:what}
+%----------------------------------------------------------------------
+
+\subsection*{Say this first}
+
+EduTrack is a role-based student information system built for CMPG224. It is a Django web application that stores everything in a single SQLite file named \path{db.sqlite3}. Three kinds of people sign in: an administrator, a lecturer, and a student. Each person uses an eight-digit User ID as the Django username. Students start with 4 or 5. Lecturers and admins start with 2 or 3. Marks are percentages, not GPA and not A--F letter grades. Achievement is reported on the South African 1-to-7 scale.
+
+\subsection{Django MTV, spoken as MVC}
+
+If someone asks whether this is MVC, say yes, and then name Django's letters. Django calls the pattern Model--Template--View. In ordinary software-engineering language that is Model--View--Controller.
+
+\begin{itemize}
+  \item The \textbf{model} is the database layer in \path{Students/models.py}: \texttt{User}, \texttt{Student}, \texttt{Lecture}, \texttt{Course}, \texttt{AssessmentMark}, and the rest.
+  \item The \textbf{view} in MVC language is the HTML the user sees. In Django those files live under \path{edutrack/templates/}.
+  \item The \textbf{controller} in MVC language is what Django calls a view function. Those functions live under \path{Students/views/}. They accept the HTTP request, check the role, talk to forms and models, and return a rendered template or a redirect.
+\end{itemize}
+
+The cleanest proof in this project is bulk mark entry. The URL named \texttt{lecturer\_bulk\_mark\_entry} points at the function \texttt{bulk\_mark\_entry} in \path{Students/views/lecturer_views.py}. That function is the controller. \texttt{BulkMarkEntryForm} in \path{Students/forms.py} validates the posted percentages. \texttt{AssessmentMark} is the model that is created or updated. \path{edutrack/templates/grades/bulk_mark_entry.html} is the view the lecturer sees. Django's CSRF middleware requires the hidden \texttt{csrf\_token} on that POST. That is MVC, implemented as Django MTV.
+
+\subsection{What it is not}
+
+It is not a public registration site. There is no self-signup URL. An admin creates accounts. It is not PostgreSQL in the running settings. It is not a ReportLab PDF service. Student and institutional reports snapshot the page in the browser with html2pdf.js. The academic transcript uses the browser print dialog.
+
+%----------------------------------------------------------------------
+\section{End-to-end user flow}
+\label{sec:flow}
+%----------------------------------------------------------------------
+
+Walk this sequence as if you were demonstrating.
+
+\subsection{Landing page}
+
+The public home is URL name \texttt{home}, path \texttt{/}, function \texttt{home} in \path{Students/views/auth_views.py}, template \path{edutrack/templates/auth/landing.html}. Anyone who is not signed in sees the marketing landing page. If the visitor is already authenticated, \texttt{home} immediately redirects to \texttt{dashboard\_redirect}. That is why a signed-in person never stays on the public home.
+
+\subsection{Sign-in}
+
+The login page is URL name \texttt{login}, path \texttt{/login/}, function \texttt{login\_view}. GET shows the form. POST submits it. The HTML field is named \texttt{username} even though the visible label is ``User ID''. That matters: Django's \texttt{AuthenticationForm} authenticates on \texttt{username}, and our custom user model stores the eight-digit ID in \texttt{User.username}.
+
+The form class is \texttt{LoginForm} in \path{Students/forms.py}. It subclasses Django's \texttt{AuthenticationForm}. \texttt{clean\_username} rejects anything that is not an eight-digit student ID starting with 4 or 5, or an eight-digit staff ID starting with 2 or 3. Those rules live in \path{Students/utils.py} as \texttt{STUDENT\_ID\_PATTERN} and \texttt{STAFF\_ID\_PATTERN}. \texttt{confirm\_login\_allowed} also blocks archived accounts.
+
+On a valid POST, \texttt{login\_view} calls Django's \texttt{login()}, which writes the user into the session. Then it honours a safe \texttt{next} URL, or else sends the person to \texttt{dashboard\_redirect}. \texttt{CsrfViewMiddleware} is in \path{studentManagement/settings.py}, and the login template includes a hidden CSRF field named \texttt{csrf\_token}.
+
+The custom user model is set by \texttt{AUTH\_USER\_MODEL = 'Students.User'} in settings. Django does not use the default \texttt{auth.User} table.
+
+\subsection{Role dashboard}
+
+\texttt{dashboard\_redirect} reads \texttt{request.user.role} and sends the person to the matching home:
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Role & Lands on & URL name \\
+\midrule
+student & \texttt{/student/dashboard/} & \texttt{student\_dashboard} \\
+lecturer & \texttt{/lecturer/roster/} & \texttt{lecturer\_roster} \\
+admin & \texttt{/admin-panel/} & \texttt{admin\_dashboard} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+If an account has no role, the function logs the person out and shows an error. That mapping is the dictionary \texttt{ROLE\_HOME\_PAGES} in \path{auth_views.py}.
+
+\subsection{Forced password change}
+
+New accounts that were created without a typed password receive \texttt{Password123!}. That constant is \texttt{DEFAULT\_PASSWORD} in \path{Students/utils.py}. The demo command \texttt{seed\_demo} also sets that password on the three demo IDs.
+
+Middleware \texttt{ForcePasswordChangeMiddleware} in \path{Students/middleware.py} runs after \texttt{AuthenticationMiddleware}. On every request, if the signed-in user still has that default password, the middleware redirects to URL name \texttt{force\_password\_change}, path \texttt{/password/change/}. The view is \texttt{force\_password\_change} in \path{Students/views/admin_views.py}. There is no role decorator on that page, because every role must be able to replace the default password.
+
+The middleware caches the answer in the session under the key \texttt{default\_password\_check} so it does not re-hash on every click. Exempt paths include logout and the reset URLs, so nobody is trapped in a redirect loop.
+
+The form is \texttt{ForcePasswordChangeForm}. The new password must pass Django's validators and must not be \texttt{Password123!} again. After a successful change, \texttt{update\_session\_auth\_hash} keeps the person signed in.
+
+\textbf{Demo IDs} created by \texttt{python manage.py seed\_demo}:
+
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Role & User ID & Password & First landing \\
+\midrule
+Admin & 20010001 & Password123! & \texttt{/admin-panel/} \\
+Lecturer & 30010002 & Password123! & \texttt{/lecturer/roster/} \\
+Student & 42104938 & Password123! & \texttt{/student/dashboard/} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The first sign-in with those accounts will bounce to \texttt{/password/change/}. That is expected. Re-run \texttt{seed\_demo} to put the default password back.
+
+\texttt{seed\_bulk} is a different command. It creates five hundred students for the NFR01 search test. Those accounts use password \texttt{BulkSeed\#2026}, which is not the default, so the middleware lets them through.
+
+\subsection{Sign-out}
+
+Sign-out is not a GET link. The view \texttt{logout\_view} is decorated with \texttt{@require\_POST}. The shared shell \path{edutrack/templates/base.html} opens a Bootstrap modal titled ``Are you sure you want to sign out?'' Confirming POSTs to URL name \texttt{logout}, path \texttt{/logout/}, with a CSRF token. Django then clears the session and redirects to the login page. Login and logout are also written to the audit log by signal handlers in \path{Students/audit.py}.
+
+\subsection{Forgot password}
+
+Anyone can open \texttt{/password/forgot/} (URL name \texttt{forgot\_password}). The form field is \texttt{user\_id}. The page never says whether that ID exists. If the account is active, not archived, and has an e-mail, Django's password-reset mail is generated. In development, \texttt{EMAIL\_BACKEND} is the console backend in settings, so the message is printed in the \texttt{runserver} terminal, not sent over SMTP. The link uses \texttt{/password/reset/<uidb64>/<token>/} and expires after one hour (\texttt{PASSWORD\_RESET\_TIMEOUT}). Templates are \path{auth/password_reset_email.txt} and \path{auth/password_reset_subject.txt}.
+
+%----------------------------------------------------------------------
+\section{Three portals: what each role can and cannot do}
+\label{sec:portals}
+%----------------------------------------------------------------------
+
+\subsection*{Say this}
+
+Access control is not only a sidebar hide. Every protected view is wrapped in a decorator from \path{Students/decorators.py}. A visitor who is not signed in is sent to login. A signed-in person with the wrong role gets HTTP 403 Forbidden, with messages such as ``Students only.'' The decorator also checks that the User ID shape matches the role, so a staff ID cannot sneak in as a student.
+
+Lecturers have a second check: \texttt{\_owned\_course} in \path{lecturer_views.py}. If the course does not exist, the response is 404. If it exists but is assigned to someone else, the response is 403: ``You can only work with courses that are assigned to you.''
+
+\subsection{Student portal}
+
+A student can open only student URLs. The sidebar in \path{edutrack/templates/components/_nav_links.html} lists dashboard, grades, attendance, academic report, transcript, module registration, profile, and own conduct.
+
+\begin{description}
+  \item[Can] See their own enrolled courses, published assessment marks, weighted finals, attendance history, conduct score, and a printable transcript. Enrol in or drop a course that has no marks yet. Update e-mail and phone on their own profile.
+  \item[Cannot] Enter or publish marks. Open admin user management, search, audit, archive, or institutional reports. See another student's marks: \texttt{\_current\_student} always loads \texttt{Student} for \texttt{request.user}. If they request \texttt{/lecturer/roster/} or \texttt{/admin-panel/}, they receive 403.
+\end{description}
+
+Student number, full name, date of birth and enrolment status on the profile page are read-only. Only e-mail and phone are editable, through \texttt{StudentProfileForm}.
+
+\subsection{Lecturer portal}
+
+A lecturer lands on the class roster. The sidebar lists roster, search, analytics, assessments, publish marks, mark entry, and conduct.
+
+\begin{description}
+  \item[Can] See students enrolled in \emph{their} courses. Create assessments whose weights in one course do not exceed 100\%. Enter a single mark or a whole column of marks. Take the attendance register. Download a CSV marksheet for an owned course. Publish or unpublish assessments. Log merits and demerits for students in their courses. Search, but only within their own courses. View course analytics for an owned course.
+  \item[Cannot] Create or delete user accounts, reset passwords, open the audit log, archive records, or run institutional CSV exports. Work on another lecturer's course: \texttt{\_owned\_course} returns 403. An admin who tries a lecturer URL also gets 403, because \texttt{lecturer\_required} does not accept admins.
+\end{description}
+
+When a lecturer computes a course mark for the roster or mark-entry screen, the code passes \texttt{published\_only=False} so draft marks are visible to the lecturer. Students never get that flag.
+
+\subsection{Admin portal}
+
+An admin lands on \texttt{/admin-panel/}. The sidebar lists dashboard, academics, allocate course, search, audit log, archive, reports, conduct, CSV export, users, and create user.
+
+\begin{description}
+  \item[Can] Create users, edit users, deactivate or reactivate, reset a password to the default, and delete with confirmation. Search the whole system. Read the append-only audit log. Generate the institutional report. Export users, enrolments, attendance, marks, and disciplinary history as CSV. Archive or restore users and courses without deleting them. Create, edit, allocate and delete courses. Edit a student profile including date of birth and enrolment status.
+  \item[Cannot] Use lecturer mark-entry or attendance-register pages (403). Deactivate, delete, or archive their own account, or remove the last active admin. Change a student ID into a staff role, because the eight-digit rule forbids it.
+\end{description}
+
+Django's built-in admin site is a separate URL, \texttt{/admin/}. EduTrack's own admin UI is \texttt{/admin-panel/}. Do not mix those two up in the meeting.
+
+%----------------------------------------------------------------------
+\section{Backend: how each major feature works}
+\label{sec:backend}
+%----------------------------------------------------------------------
+
+Unless noted, mutating actions are POST, carry a CSRF token, and are rejected as 403 if CSRF is missing. List and report pages are GET.
+
+\subsection{Login and RBAC}
+\label{sec:feat-login}
+
+\textbf{URLs.} \texttt{home} $\rightarrow$ \texttt{/}; \texttt{login} $\rightarrow$ \texttt{/login/}; \texttt{logout} $\rightarrow$ \texttt{/logout/}; \texttt{dashboard\_redirect} $\rightarrow$ \texttt{/dashboard/}.
+
+\textbf{Views.} \texttt{home}, \texttt{login\_view}, \texttt{logout\_view}, \texttt{dashboard\_redirect} in \path{Students/views/auth_views.py}.
+
+\textbf{Guards.} \texttt{student\_required}, \texttt{lecturer\_required}, \texttt{admin\_required}, \texttt{admin\_or\_lecturer\_required} in \path{Students/decorators.py}. Wrong role raises \texttt{PermissionDenied} (HTTP 403).
+
+\textbf{Models.} \texttt{Students.User} with field \texttt{role} in \{\texttt{admin}, \texttt{lecturer}, \texttt{student}\}.
+
+\textbf{Forms.} \texttt{LoginForm}. GET shows the page; POST authenticates and starts the session.
+
+\textbf{SDD.} FR01 and FR02.
+
+\subsection{Forced password change}
+
+\textbf{URL.} \texttt{force\_password\_change} $\rightarrow$ \texttt{/password/change/}.
+
+\textbf{View.} \texttt{force\_password\_change} in \path{admin_views.py}. Middleware: \texttt{ForcePasswordChangeMiddleware}. Constant: \texttt{DEFAULT\_PASSWORD} in \path{utils.py}. Form: \texttt{ForcePasswordChangeForm}. Feature Tracker lists this as EXTRA, not an FR number.
+
+\subsection{Forgot password / reset}
+
+\textbf{URLs.} \texttt{forgot\_password} $\rightarrow$ \texttt{/password/forgot/}; \texttt{password\_reset\_done} $\rightarrow$ \texttt{/password/forgot/done/}; \texttt{password\_reset\_confirm} $\rightarrow$ \texttt{/password/reset/<uidb64>/<token>/}; \texttt{password\_reset\_complete} $\rightarrow$ \texttt{/password/reset/complete/}.
+
+\textbf{View.} \texttt{forgot\_password} uses \texttt{ForgotPasswordForm.save(request)}, which quietly no-ops if the ID is unknown. Reset uses Django's \texttt{PasswordResetConfirmView} with \texttt{ResetPasswordForm}, which also forbids putting the default password back. E-mail is console-only in this project.
+
+\subsection{Users: create, edit, deactivate, delete, reset password}
+
+\textbf{URLs.} \texttt{admin\_user\_list} $\rightarrow$ \texttt{/admin-panel/users/} (GET, 20 per page); \texttt{admin\_create\_user} $\rightarrow$ \texttt{/admin-panel/users/create/}; \texttt{admin\_edit\_user} $\rightarrow$ \texttt{/admin-panel/users/<user\_id>/edit/}; \texttt{admin\_toggle\_active} $\rightarrow$ \texttt{\ldots/active/} (POST); \texttt{admin\_delete\_user} $\rightarrow$ \texttt{\ldots/delete/} (POST, must type the User ID); \texttt{admin\_reset\_password} $\rightarrow$ \texttt{\ldots/reset-password/} (POST, sets \texttt{Password123!}).
+
+\textbf{Views.} List/edit/delete/reset live in \path{user_admin_views.py}. Create lives in \texttt{create\_user} in \path{admin_views.py}.
+
+\textbf{Forms.} \texttt{CreateUserForm}, \texttt{EditUserForm}. A blank password on create becomes the default. The ID must match the chosen role. Creating a user also creates the matching \texttt{Admin}, \texttt{Lecture}, or \texttt{Student} profile in one transaction.
+
+\textbf{Safety.} An admin cannot deactivate, delete, or password-reset themselves. The last active admin cannot be deactivated or deleted. Delete of a user account cascades into the profile and related academic rows.
+
+\textbf{SDD.} FR04.
+
+\subsection{Search}
+
+\textbf{URLs.} \texttt{admin\_search} $\rightarrow$ \texttt{/admin-panel/search/}; \texttt{lecturer\_search} $\rightarrow$ \texttt{/lecturer/search/}. Both call the same view \texttt{admin\_search} in \path{search_views.py}. The lecturer roster also has a GET \texttt{q} box.
+
+\textbf{Method.} GET only, form \texttt{SearchForm}. Filters include search text, entity (student / lecturer / course), role, department, course, enrolment, attendance range, mark range, and archived visibility.
+
+\textbf{Helpers.} \path{Students/search.py}: \texttt{search\_students}, \texttt{search\_lecturers}, \texttt{search\_courses}, \texttt{visible\_courses}. Lecturers are restricted to courses where \texttt{lecture\_\_user} is themselves, and to students enrolled in those courses.
+
+\textbf{SDD.} FR09. NFR01 is the performance claim: search over 500 students in under three seconds, tested in \path{Students/tests/test_seed_bulk.py}.
+
+\subsection{Audit log}
+
+\textbf{URL.} \texttt{admin\_audit\_log} $\rightarrow$ \texttt{/admin-panel/audit-log/} (GET).
+
+\textbf{View.} \texttt{admin\_audit\_log} in \path{audit_views.py}. Form: \texttt{AuditLogFilterForm} (actor User ID, action, date from, date to). Twenty rows per page, newest first.
+
+\textbf{Writer.} \texttt{log\_action()} in \path{Students/audit.py}. Views call it after create, edit, delete, mark changes, and so on. Login and logout are hooked with Django signals \texttt{user\_logged\_in} and \texttt{user\_logged\_out}, connected from \texttt{StudentsConfig.ready}. The admin screen never updates or deletes rows. Model: \texttt{AuditLog}. Actor uses \texttt{SET\_NULL} so deleting a user does not erase history.
+
+\textbf{SDD.} FR05.
+
+\subsection{Student and course edit}
+
+Student self-edit: \texttt{student\_profile} $\rightarrow$ \texttt{/student/profile/}, form \texttt{StudentProfileForm}, POST saves e-mail and phone.
+
+Admin student edit: \texttt{admin\_edit\_student} $\rightarrow$ \texttt{/admin-panel/students/<student\_number>/edit/}, form \texttt{EditStudentForm}. The student number cannot change.
+
+Course create: \texttt{create\_course\_view} $\rightarrow$ \texttt{/admin-panel/courses/create/}, form \texttt{CourseForm}, also shown on the academics catalog \texttt{/admin-panel/courses/}.
+
+Course edit: \texttt{edit\_course\_view} $\rightarrow$ \texttt{/admin-panel/courses/<course\_id>/edit/}, form \texttt{EditCourseForm}. Capacity cannot fall below current enrolment. Course code is the primary key and is not rewritten.
+
+\textbf{SDD.} FR06 (add) and FR07 (edit).
+
+\subsection{Reports, charts, and PDF}
+
+Student academic report: \texttt{student\_report} $\rightarrow$ \texttt{/student/report/}, template \path{reports/student_report.html}. Chart.js 4.4.4 is loaded from jsDelivr CDN. Distinction badges on this page use \texttt{REPORT\_DISTINCTION\_MIN}, which is 80\%. Export to PDF calls html2pdf.js 0.10.1 through \path{edutrack/static/js/pdf-export.js}. If the CDN script is missing, that helper falls back to \texttt{window.print()}.
+
+Student transcript: \texttt{student\_transcript} $\rightarrow$ \texttt{/student/transcript/}, template \path{reports/academic_transcript.html}. Standing uses \texttt{overall\_standing}: 75\% or more is ``Distinction / Cum Laude'', 50--74.99 is ``Good Standing'', below 50 is ``Probation''. The Print button is \texttt{window.print()}, not html2pdf.
+
+Admin institutional report: \texttt{admin\_reports} $\rightarrow$ \texttt{/admin-panel/reports/}, function in \path{report_views.py}, calculations in \path{Students/reports.py} (\texttt{institutional\_report}). Filters: department and course. Charts: Chart.js. PDF: html2pdf. At-risk on this report means a course mark below 50\% or attendance below 75\% (\texttt{AT\_RISK\_MARK} and \texttt{AT\_RISK\_ATTENDANCE}).
+
+Student dashboard and marks pages also feed Chart.js via \texttt{chart\_data}. JSON for the dashboard charts can be fetched from \texttt{student\_performance\_json} at \texttt{/student/performance.json}.
+
+\textbf{SDD.} FR12 and FR14. There is no Django view that streams a PDF file, and ReportLab is not a dependency.
+
+\subsection{The 75\% versus 80\% distinction split (verified)}
+
+This split is still in the code. Do not flatten it in the meeting.
+
+In \path{Students/utils.py}:
+
+\begin{itemize}
+  \item \texttt{DISTINCTION\_MIN = 75}. Used by \texttt{is\_distinction}, \texttt{mark\_outcome} (the word ``Distinction''), and \texttt{overall\_standing} on the transcript.
+  \item \texttt{REPORT\_DISTINCTION\_MIN = 80}. Used only on the academic report page to colour the distinction badge, matching achievement level 7, which also starts at 80\%.
+  \item South African levels: 80--100 is level 7, 70--79 is level 6, then 60, 50, 40, 30, and 0--29 as level 1.
+  \item Pass is 50\%. Supplementary exam band is 40--49\%. Below 40\% is Fail.
+\end{itemize}
+
+So a student with a 76\% course average is Distinction on the transcript and in \texttt{mark\_outcome}, but does not get the report-page badge that is reserved for 80\% and above. That is how the product works.
+
+\subsection{Weighted average}
+
+Function \texttt{weighted\_average} in \path{utils.py} takes pairs of (percentage, weight). Unmarked assessments are skipped, and the remaining weights are re-scaled so they add to 100\%. The result is a Decimal rounded half-up to two places. \texttt{course\_mark\_summary(student, course, published\_only=True)} uses that for one course.
+
+A student's overall average on dashboard, marks, report and transcript is a second weighted average: each course's final mark weighted by course credits (credits of 0 are treated as 1). Credits completed on the transcript count only courses that passed at 50\% or more.
+
+\subsection{Attendance formula (verified)}
+
+Statuses are Present (\texttt{P}), Late (\texttt{L}), Absent (\texttt{A}), Excused (\texttt{E}).
+
+\[
+\text{attendance \%} = \frac{\text{Present}+\text{Late}}{\text{Present}+\text{Late}+\text{Absent}}\times 100
+\]
+
+Excused sessions are left out of both the numerator and the denominator. They neither help nor hurt. If nothing counts, the percentage is empty. The 80\% sub-minimum is \texttt{ATTENDANCE\_SUB\_MINIMUM}. The student attendance page warns below that line. Institutional ``at risk'' attendance uses 75\%, which is a different constant; say both numbers if asked.
+
+Lecturer register: \texttt{mark\_attendance} $\rightarrow$ \texttt{/lecturer/courses/<course\_id>/attendance/}, form \texttt{AttendanceRegisterForm}, POST all-or-nothing. Date comes from \texttt{?date=YYYY-MM-DD} on GET, and cannot be in the future.
+
+Student history: \texttt{student\_attendance} $\rightarrow$ \texttt{/student/attendance/}.
+
+\subsection{Conduct}
+
+Lecturer log: \texttt{lecturer\_conduct} $\rightarrow$ \texttt{/lecturer/conduct/}, form \texttt{ConductLogForm}, model \texttt{DisciplinaryHistory}. Positive points are merits, negative are demerits, zero is rejected. Score starts at 100, clamped to 0--100, in \texttt{calculate\_conduct\_score}. Status: 80+ Good Standing, 60--79 Fair, below 60 At Risk.
+
+Student own record: \texttt{student\_conduct\_record} $\rightarrow$ \texttt{/student/conduct/}.
+
+Admin history: \texttt{admin\_conduct\_history} $\rightarrow$ \texttt{/admin-panel/conduct/}. CSV: \texttt{admin\_conduct\_export} $\rightarrow$ \texttt{/admin-panel/conduct/export.csv}. Lecturers log incidents; they do not get the CSV export. Students see only their own rows.
+
+\textbf{SDD.} FR16, plus EXTRA conduct log.
+
+\subsection{CSV export}
+
+Lecturer marksheet: \texttt{lecturer\_export\_marksheet} $\rightarrow$ \texttt{/lecturer/courses/<course\_id>/marksheet.csv}, GET, owned course only. Columns: Student ID, Full Name, each assessment, Final Calculated Mark (weighted average, including unpublished marks because this is the lecturer's sheet).
+
+Admin datasets: \texttt{admin\_export\_csv} $\rightarrow$ \texttt{/admin-panel/export/csv/}. GET with \texttt{dataset=users|enrolments|attendance|marks}. Optional \texttt{course} filter. Names that look like spreadsheet formulas are prefixed by \texttt{csv\_safe} in \path{viewhelpers.py}.
+
+\textbf{SDD.} FR13.
+
+\subsection{Analytics}
+
+Student dashboard: \texttt{student\_dashboard} $\rightarrow$ \texttt{/student/dashboard/}, template \path{analytics/dashboard.html} (the same template is reused for the admin dashboard with different context).
+
+Lecturer: \texttt{lecturer\_analytics} $\rightarrow$ \texttt{/lecturer/analytics/}, \path{analytics_views.py}. Class average, level distribution, attendance trend by date, at-risk list for one owned course.
+
+Admin dashboard cards come from \texttt{institutional\_report()}.
+
+\textbf{SDD.} FR15.
+
+\subsection{Publish marks}
+
+\textbf{URL.} \texttt{lecturer\_publish\_marks} $\rightarrow$ \texttt{/lecturer/publish/}. GET lists assessments for owned courses. POST sends \texttt{assessment\_id} and \texttt{publish=1} or \texttt{publish=0}.
+
+\textbf{Model.} \texttt{Assessment.published} (default \texttt{True}) and \texttt{published\_at}. Because the default is true, a newly created assessment is visible to students unless the lecturer unpublishes it.
+
+\textbf{Student visibility.} \texttt{course\_mark\_summary} defaults to \texttt{published\_only=True}. Marks, transcript, report, and student dashboard therefore ignore unpublished assessments. Lecturers pass \texttt{published\_only=False}.
+
+Admins and students who open the publish page receive 403. A lecturer cannot unpublish another lecturer's assessment (403 from \texttt{\_owned\_course}).
+
+This is an EXTRA feature in Feature Tracker, not an SDD FR number.
+
+\subsection{Archive}
+
+\textbf{URLs.} \texttt{admin\_archive} $\rightarrow$ \texttt{/admin-panel/archive/} (GET); \texttt{admin\_archive\_user} and \texttt{admin\_archive\_course} (POST).
+
+\textbf{Behaviour.} Sets \texttt{is\_archived} and \texttt{archived\_at} on \texttt{User} or \texttt{Course}. Rows stay in SQLite. Default user and course lists hide archived records. Archived users cannot sign in (\texttt{LoginForm.confirm\_login\_allowed}). Students cannot enrol in an archived course. This is a manual flag, not a scheduled 3--5 year partitioning job.
+
+\textbf{SDD.} FR11, implemented as a compromise.
+
+\subsection{Module registration, allocation, deletes}
+
+Student enrol/drop: \texttt{student\_module\_registration} $\rightarrow$ \texttt{/student/modules/}, POST with \texttt{action=enroll} or \texttt{action=drop} and \texttt{course\_code}. Full courses and duplicate enrolments are rejected. A course with recorded marks cannot be dropped here. Dropping deletes that student's attendance for the course. Archived courses cannot be joined.
+
+Admin allocate: \texttt{admin\_allocate\_course} $\rightarrow$ \texttt{/admin-panel/courses/allocate/}, form \texttt{AllocateCourseForm}. Assign a lecturer, enrol a student, or both.
+
+Deletes are POST with confirmation (FR08): course delete \texttt{delete\_course\_view}, student delete \texttt{admin\_delete\_student} (\texttt{confirm=yes} when related rows exist), user delete requires typing the ID, assessment delete \texttt{lecturer\_delete\_assessment} (also \texttt{confirm=yes} if marks exist). CSRF applies to all of them.
+
+\subsection{seed\_bulk and NFR01}
+
+No URL. Command \path{Students/management/commands/seed_bulk.py}. Creates 500 students \texttt{48000000}--\texttt{48000499}, 10 lecturers \texttt{38000000}--\texttt{38000009}, courses \texttt{BLK101}--\texttt{BLK120}, enrolments, marks and attendance. Password \texttt{BulkSeed\#2026}. Idempotent. \texttt{{-}-clear} removes only those generated rows.
+
+The automated test \texttt{test\_search\_over\_500\_students\_stays\_under\_three\_seconds} signs in as admin, GETs \texttt{admin\_search} with \texttt{q=BulkSeed}, and asserts the elapsed time is under 3.0 seconds.
+
+%----------------------------------------------------------------------
+\section{Data model overview}
+\label{sec:model}
+%----------------------------------------------------------------------
+
+All of these classes are in \path{Students/models.py}. The database engine is SQLite (\texttt{ENGINE = django.db.backends.sqlite3}, file \path{studentManagement/db.sqlite3}).
+
+\begin{description}
+  \item[User] Custom user extending \texttt{AbstractUser}. Username is the eight-digit User ID. Fields include \texttt{role}, \texttt{is\_archived}, \texttt{archived\_at}. \texttt{save()} enforces that the ID shape matches the role.
+  \item[Admin] One-to-one with User (\texttt{CASCADE}). Primary key \texttt{employee\_id}. Optional office number.
+  \item[Lecture] One-to-one with User (\texttt{CASCADE}). Note the class name is \texttt{Lecture}, not Lecturer. Primary key \texttt{employee\_id}. Department choices: FNAS, FENG, FEMS, FLAW.
+  \item[Student] One-to-one with User (\texttt{CASCADE}). Primary key \texttt{student\_number}. South African \texttt{PhoneNumberField}. Status: active, suspended, graduated, withdrawn.
+  \item[Course] Primary key \texttt{course\_code}. Foreign key to \texttt{Lecture} with \texttt{SET\_NULL}, so deleting a lecturer does not delete the course. Credits, \texttt{max\_capacity} (default 500), archive flags.
+  \item[Enrollment] Student and Course, both \texttt{CASCADE}. Unique together. Related name on Course is the misspelling \texttt{courses\_registerd}, which the views actually use.
+  \item[Assessment] Belongs to Course (\texttt{CASCADE}). Name unique per course. Weight 0.01--100, and \texttt{clean()} forbids a course's weights totalling more than 100\%. \texttt{published} defaults to true.
+  \item[AssessmentMark] Student and Assessment, both \texttt{CASCADE}. Percentage 0--100. \texttt{recorded\_by} is a lecturer with \texttt{SET\_NULL}. Unique per student and assessment.
+  \item[Attendance] Student and Course \texttt{CASCADE}. Unique on student, course, and \texttt{class\_date}. Status letter P/L/A/E.
+  \item[DisciplinaryHistory] Student \texttt{CASCADE}. Points, description, \texttt{logged\_by} lecturer \texttt{SET\_NULL}.
+  \item[AuditLog] Actor User \texttt{SET\_NULL}. Append-only from the application's point of view.
+\end{description}
+
+Deleting a \texttt{User} therefore deletes the profile. Deleting a \texttt{Student} cascades enrolments, marks, attendance and conduct. Deleting a \texttt{Course} cascades assessments (and their marks) and attendance. Lecturer assignment on a course becomes null if the lecturer profile is removed.
+
+There is no GPA table and no letter-grade table. Percentage in, percentage out, with helpers in \path{utils.py}.
+
+%----------------------------------------------------------------------
+\section{Project layout}
+\label{sec:layout}
+%----------------------------------------------------------------------
+
+The Django project package is \path{studentManagement/studentManagement/}. The app is \path{Students/}. Templates and static files sit beside them under \path{edutrack/}.
+
+\begin{lstlisting}
+studentManagement/
+  manage.py
+  db.sqlite3
+  studentManagement/          # project package
+    settings.py
+    urls.py                   # includes Students.urls at ''
+    wsgi.py
+  Students/                   # the EduTrack app
+    models.py
+    forms.py
+    urls.py
+    middleware.py
+    utils.py
+    decorators.py
+    audit.py
+    search.py
+    reports.py
+    viewhelpers.py
+    context_processors.py
+    apps.py
+    views/
+      auth_views.py
+      student_views.py
+      lecturer_views.py
+      admin_views.py
+      user_admin_views.py
+      search_views.py
+      audit_views.py
+      archive_views.py
+      report_views.py
+      export_views.py
+      analytics_views.py
+      conduct_views.py
+    management/commands/
+      seed_demo.py
+      seed_bulk.py
+    tests/
+  edutrack/
+    templates/                # TEMPLATES DIRS
+    static/                   # STATICFILES_DIRS
+\end{lstlisting}
+
+Root URLconf \path{studentManagement/urls.py} mounts Django's admin at \texttt{/admin/} and includes \path{Students.urls} at the empty prefix, so EduTrack paths have no extra prefix.
+
+Settings you should be able to name:
+
+\begin{itemize}
+  \item \texttt{AUTH\_USER\_MODEL = 'Students.User'}
+  \item \texttt{LOGIN\_URL = 'login'}, \texttt{LOGIN\_REDIRECT\_URL = 'dashboard\_redirect'}
+  \item \texttt{INSTALLED\_APPS} includes \texttt{Students.apps.StudentsConfig}, \texttt{phonenumber\_field}, and \texttt{django\_extensions}
+  \item Middleware order that matters: \texttt{SessionMiddleware}, then \texttt{CsrfViewMiddleware}, then \texttt{AuthenticationMiddleware}, then \texttt{Students.middleware.ForcePasswordChangeMiddleware}. The force-password class must sit after authentication or it cannot see \texttt{request.user}.
+  \item Template context processor \texttt{Students.context\_processors.user\_shell} feeds the sidebar with \texttt{shell\_user}.
+  \item \texttt{LANGUAGE\_CODE = 'en-za'}, \texttt{TIME\_ZONE = 'Africa/Johannesburg'}
+\end{itemize}
+
+%----------------------------------------------------------------------
+\section{Dependencies and honest SDD deviations}
+\label{sec:deps}
+%----------------------------------------------------------------------
+
+Pinned packages live in \path{studentManagement/requirements.txt} in this repository:
+
+\begin{lstlisting}
+asgiref==3.12.1
+dj-database-url==3.1.2
+Django==5.2.17
+django-extensions==4.1
+django-phonenumber-field==8.5.0
+gunicorn==26.2.0
+sqlparse==0.6.0
+tzdata==2026.4
+whitenoise==6.12.0
+\end{lstlisting}
+
+This tree pins Django 5.2.17. The comment at the top of \path{settings.py} still says the project was originally generated with Django 6.0.7; that header is leftover, not the installed version. There is no \texttt{psycopg2-binary} pin here.
+
+\subsection{What is actually used}
+
+Django, \texttt{django-phonenumber-field} (Student phone numbers, region ZA), and WhiteNoise (listed in \texttt{MIDDLEWARE}; the compressed storage block in settings is commented out). SQLite is the database. Front-end libraries are CDN links, not pip packages: Bootstrap 5.3.8, Bootstrap Icons 1.11.3, Chart.js 4.4.4, html2pdf.js 0.10.1.
+
+\subsection{What is listed but not how the app runs}
+
+\texttt{dj-database-url} is listed but unused: \texttt{DATABASES} in settings is SQLite only. \texttt{gunicorn} is a production server option; local demo uses \texttt{runserver}. \texttt{django-extensions} is installed but is not required to explain the product.
+
+\subsection{bcrypt versus PBKDF2}
+
+The SDD names bcrypt for NFR02. This project does not. Settings never set \texttt{PASSWORD\_HASHERS} for normal runs, so Django's default hasher is used, which is PBKDF2 (\texttt{django.contrib.auth.hashers.PBKDF2PasswordHasher}). The \texttt{bcrypt} Python package is not in requirements. During \texttt{manage.py test} only, settings switches to \texttt{MD5PasswordHasher} so the suite can create hundreds of users quickly. That fast hasher is test-only and insecure; do not call it the production design.
+
+\subsection{html2pdf versus ReportLab}
+
+FR14 in the SDD names a ReportLab service. The product snapshots HTML in the browser. Wrapper: \path{edutrack/static/js/pdf-export.js}. ReportLab is not imported anywhere in this app.
+
+\subsection{Archive versus a 3--5 year job}
+
+FR11 in the SDD talks about retaining data for 3--5 years. The implementation is a manual archive flag on users and courses. There is no cron job, no table partitioning, and no automatic purge. Records remain in \path{db.sqlite3} until an admin deletes them.
+
+%----------------------------------------------------------------------
+\section{How to run it, with demo accounts}
+\label{sec:run}
+%----------------------------------------------------------------------
+
+From a terminal:
+
+\begin{lstlisting}
+cd studentManagement
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver
+\end{lstlisting}
+
+Then open \url{http://127.0.0.1:8000/} for the public landing page, or \url{http://127.0.0.1:8000/login/} to sign in.
+
+Demo accounts after \texttt{seed\_demo}: admin \texttt{20010001}, lecturer \texttt{30010002}, student \texttt{42104938}. Password for all three is \texttt{Password123!}. First login forces a new password that must pass Django's validators. To put the demos back, run \texttt{seed\_demo} again. \texttt{seed\_demo {-}-reset} wipes the demo users and the two demo courses \texttt{DEMO111} and \texttt{DEMO121} first.
+
+Optional bulk data:
+
+\begin{lstlisting}
+python manage.py seed_bulk
+\end{lstlisting}
+
+Password for generated accounts: \texttt{BulkSeed\#2026}. Remove only those rows with \texttt{python manage.py seed\_bulk {-}-clear}.
+
+Forgot-password e-mails appear in the same terminal that is running \texttt{runserver}.
+
+%----------------------------------------------------------------------
+\section{If they ask you}
+\label{sec:faq}
+%----------------------------------------------------------------------
+
+\subsection{``Prove this is MVC.''}
+
+Point at bulk mark entry. The browser POSTs to \texttt{/lecturer/courses/<course\_id>/assessments/<assessment\_id>/marks/}. The controller is \texttt{bulk\_mark\_entry} in \path{lecturer_views.py}. It loads the lecturer, calls \texttt{\_owned\_course}, builds \texttt{BulkMarkEntryForm} with one field named \texttt{mark\_<student\_number>} per enrolled student, and on valid POST writes \texttt{AssessmentMark} rows inside \texttt{transaction.atomic}. If any row is invalid, nothing is saved. The template \path{grades/bulk_mark_entry.html} is the view. Django names the controller a ``view function'' and the HTML a ``template''. That is MTV equal to MVC. You can say the same pattern for login, attendance register, and create user.
+
+\subsection{``Why SQLite?''}
+
+The SDD is inconsistent: section 5.1 names PostgreSQL, and a design-decisions table names SQLite. The running product uses SQLite because it is a file next to \texttt{manage.py}, needs no server, and is enough for a CMPG224 demonstration and the NFR01 search test. If the group later deploys with PostgreSQL, that would be a settings change, not the current app.
+
+\subsection{``What is NFR01?''}
+
+Search and related list pages should remain usable with at least 500 student records, inside three seconds. The evidence is \texttt{seed\_bulk} plus \path{Students/tests/test_seed_bulk.py}. Indexes on name, role, archive flags and attendance exist in the models and in migrations such as \path{0002_search_indexes.py}. Do not claim a load-test lab beyond that unit test unless you have run one.
+
+\subsection{``Why the forced password?''}
+
+Admin-created accounts often get a known default. Leaving \texttt{Password123!} forever would mean every new student could be opened with a published password. The middleware forces a personal password before any other page. Demo accounts use that default on purpose so the group can log in, and then they hit the same gate a real user would hit.
+
+\subsection{``Where is FR03?''}
+
+The SDD traceability matrix in section 7 jumps from FR02 to FR04. Feature Tracker \path{STATUS.md} says FR03 is mentioned under the User class in SDD section 4.2 but has no matrix row and no feature folder. \path{docs/index.html} marks FR03 as not implemented because there is nothing specified to implement. Nearby behaviour is login (FR01), roles (FR02), and admin-created accounts (FR04). There is no public self-registration URL. Treat FR03 as unspecified, not as a forgotten screen.
+
+\subsection{``What is Feature Tracker, and what is SWE\_G4?''}
+
+\begin{enumerate}
+  \item \textbf{Feature Tracker} is a Live Server documentation hub. \path{STATUS.md} is a scoreboard of FR folders. It is not the running site and it is not a Django route.
+  \item \textbf{This repo} is Group 4's EduTrack project (the Django app in \path{studentManagement/}).
+  \item \textbf{SWE\_G4} is the other group remote.
+\end{enumerate}
+
+\subsection{``Can a lecturer see another class?''}
+
+No. \texttt{\_owned\_course} and \texttt{\_my\_courses} filter on \texttt{Course.lecture}. Search uses \texttt{visible\_courses}. Tests in \path{test_publish_marks.py} and the lecturer portal tests assert 403 across ownership boundaries.
+
+\subsection{``Do students see unpublished marks?''}
+
+No. Student-facing summaries call \texttt{course\_mark\_summary} with the default \texttt{published\_only=True}. The lecturer publish page is the switch. Remember that new assessments default to published, so a lecturer who wants a draft must unpublish.
+
+\subsection{``Is PDF generated on the server?''}
+
+No. html2pdf.js runs in the browser on the academic report and the institutional report. The transcript prints with \texttt{window.print()}. There is no ReportLab view.
+
+\subsection{``Does sign-out work with GET?''}
+
+No. \texttt{@require\_POST} on \texttt{logout\_view}. The confirmation modal is what produces the POST.
+
+%----------------------------------------------------------------------
+\section{One-minute closing script}
+%----------------------------------------------------------------------
+
+EduTrack is a Django student information system on SQLite with three strictly separated portals. You sign in with an eight-digit User ID, the session is created, and if the password is still the default you must change it. Students see only their own published results, attendance and conduct. Lecturers mark, take registers and publish, but only for courses assigned to them. Admins run users, search, audit, archive and institutional reports. Marks are percentages with South African levels 1 to 7; the transcript calls 75\% a distinction, while the academic report page reserves its distinction badge for 80\%. Attendance is present plus late over present plus late plus absent, and excused days are ignored. That is the product as it actually runs.
+
+\vspace{1.2em}
+\noindent\textit{File location:} \path{docs/edutrack-meeting-briefing.tex}
+
+\noindent\textit{Compile:} from that \texttt{docs} folder, run \texttt{pdflatex edutrack-meeting-briefing.tex} twice, or \texttt{latexmk -pdf edutrack-meeting-briefing.tex}.
+
+\end{document}

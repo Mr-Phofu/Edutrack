@@ -13,13 +13,13 @@ Needs a standard TeX install (MiKTeX or TeX Live) with:
 
 Option A — pdflatex (run twice so the table of contents resolves):
 
-  cd "C:\Users\Excalibur\Desktop\CMPG FINAL WEB PROJECT\EduTrack-complete-DO-NOT-PUSH\docs"
+  cd docs
   pdflatex edutrack-meeting-briefing.tex
   pdflatex edutrack-meeting-briefing.tex
 
 Option B — latexmk:
 
-  cd "C:\Users\Excalibur\Desktop\CMPG FINAL WEB PROJECT\EduTrack-complete-DO-NOT-PUSH\docs"
+  cd docs
   latexmk -pdf edutrack-meeting-briefing.tex
 
 Output:

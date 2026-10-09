@@ -1,17 +1,17 @@
-EduTrack — private project copy
-===============================
+EduTrack — see README.md
+=========================
 
-This folder is Ephraim's finished EduTrack Django app (not the group SWE_G4 repo).
-Do NOT copy this into SWE_G4 and push. Group members need to implement features
-themselves via Feature Tracker and their own commits (for marks).
+CMPG224 Group 4 student information system.
+https://github.com/sudoEphraim/EDUTRACK.git
 
-Private GitHub: https://github.com/sudoEphraim/EDUTRACK.git
+The page GitHub shows, and the one to open first, is README.md.
 
-- studentManagement/     = working Django app
-- docs/                  = feature documentation (open docs/index.html)
-- SWE_G4-extras/         = extra files that lived outside studentManagement
+  docs/TEAM_GUIDE.md                  — portals, login, RBAC, formulas
+  docs/index.html                     — feature list (open in a browser)
+  docs/edutrack-meeting-briefing.tex  — meeting speaking script
+  docs/README_COMPILE.txt             — pdflatex for the .tex file
 
-Run locally (SQLite is gitignored — create it with migrate + seed_demo):
+Run (SQLite is gitignored — create it with migrate + seed_demo):
 
   cd studentManagement
   python -m venv venv

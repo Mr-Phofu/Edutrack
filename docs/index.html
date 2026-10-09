@@ -78,11 +78,11 @@
             <span class="brand-mark">E</span>
             <h1 class="h3 mb-0">EduTrack feature documentation</h1>
           </div>
-          <p class="mb-0 text-secondary">Standalone list of SDD functional requirements (FR01–FR16) and extra product features, with demo credentials, implementation status, URL paths, and where each feature lives in the finished app.</p>
+          <p class="mb-0 text-secondary">Standalone list of SDD functional requirements (FR01–FR16) and extra product features, with demo credentials, implementation status, URL paths, and where each feature lives in the Django app.</p>
         </div>
         <div class="text-md-end">
           <span class="badge text-bg-dark">Verified 9 Oct 2026</span>
-          <p class="small text-secondary mb-0 mt-2">Source of truth:<br><code>EduTrack-complete-DO-NOT-PUSH/studentManagement</code></p>
+          <p class="small text-secondary mb-0 mt-2">Source of truth:<br><code>studentManagement/</code></p>
         </div>
       </div>
     </header>
@@ -104,9 +104,10 @@
 
     <section class="glass p-4 mb-3" id="run">
       <h2 class="h5 mb-3">How to run the real app</h2>
-      <p class="mb-2">The working product is the Django project under <code>EduTrack-complete-DO-NOT-PUSH/studentManagement</code>. From a terminal:</p>
+      <p class="mb-2">The working product is the Django project under <code>studentManagement</code>. From a terminal:</p>
       <div class="run-box mb-3">
-        <div>cd C:\Users\Excalibur\Desktop\CMPG FINAL WEB PROJECT\EduTrack-complete-DO-NOT-PUSH\studentManagement</div>
+        <div>cd studentManagement</div>
+        <div>python manage.py migrate</div>
         <div>python manage.py seed_demo</div>
         <div>python manage.py runserver</div>
       </div>
@@ -770,11 +771,11 @@
         <li><span class="badge status-missing">Not implemented</span> — no dedicated requirement and no dedicated code (FR03 only).</li>
         <li><span class="badge kind-sdd">FR##</span> — SDD section 7 traceability matrix. <span class="badge kind-extra">EXTRA</span> — built in the product, no FR number of its own.</li>
       </ul>
-      <p class="small text-secondary mb-0">Paths in this document are relative to <code>EduTrack-complete-DO-NOT-PUSH/studentManagement/</code>. Templates live under <code>edutrack/templates/</code>.</p>
+      <p class="small text-secondary mb-0">Paths in this document are relative to <code>studentManagement/</code>. Templates live under <code>edutrack/templates/</code>.</p>
     </section>
 
     <section class="glass p-4 mb-3" id="deviations">
-      <h2 class="h5 mb-3">Where the finished app differs from the SDD</h2>
+      <h2 class="h5 mb-3">Where the product differs from the SDD</h2>
       <ul class="mb-0">
         <li><strong>Database:</strong> SDD names PostgreSQL in s5.1 and SQLite in a design-decisions table. The app uses SQLite.</li>
         <li><strong>FR11:</strong> Manual <code>is_archived</code> flags, not an automated 3–5 year partitioning service.</li>
@@ -786,7 +787,7 @@
     </section>
 
     <footer class="small text-secondary">
-      Verified against <code>EduTrack-complete-DO-NOT-PUSH/studentManagement/Students/urls.py</code> and the view modules it imports. This file lives outside the SWE_G4 git repo on purpose. Do not add a Django URL for it.
+      Verified against <code>studentManagement/Students/urls.py</code> and the view modules it imports. This file is documentation only. Do not add a Django URL for it.
     </footer>
   </div>
 
