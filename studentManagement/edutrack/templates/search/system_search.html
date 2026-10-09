@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Search records{% endblock %}
+{% block page_title %}Search records{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <section class="card">
+    <div class="card-header d-flex flex-column flex-md-row justify-content-between gap-3">
+      <div>
+        <h2 class="card-title">Search records</h2>
+        <p class="card-subtitle small mb-0">{% if is_admin %}Students, lecturers and courses across the system{% else %}Students and courses assigned to you{% endif %}</p>
+      </div>
+    </div>
+    <div class="card-body d-grid gap-3">
+      <form method="get" action="" class="row g-2 align-items-end" id="filter-form">
+        <div class="col-12 col-md-4">
+          <label class="form-label" for="id_q">Search text</label>
+          {{ form.q }}
+          {% if form.q.errors %}<div class="invalid-feedback d-block">{{ form.q.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label" for="id_entity">Look for</label>
+          {{ form.entity }}
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label" for="id_role">Role</label>
+          {{ form.role }}
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label" for="id_department">Department</label>
+          {{ form.department }}
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label" for="id_course">Course</label>
+          {{ form.course }}
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label" for="id_enrolment">Enrolment status</label>
+          {{ form.enrolment }}
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label" for="id_archived">Archived records</label>
+          {{ form.archived }}
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label" for="id_att_min">Attendance from %</label>
+          {{ form.att_min }}
+          {% if form.att_min.errors %}<div class="invalid-feedback d-block">{{ form.att_min.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label" for="id_att_max">Attendance to %</label>
+          {{ form.att_max }}
+          {% if form.att_max.errors %}<div class="invalid-feedback d-block">{{ form.att_max.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label" for="id_mark_min">Mark from %</label>
+          {{ form.mark_min }}
+          {% if form.mark_min.errors %}<div class="invalid-feedback d-block">{{ form.mark_min.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label" for="id_mark_max">Mark to %</label>
+          {{ form.mark_max }}
+          {% if form.mark_max.errors %}<div class="invalid-feedback d-block">{{ form.mark_max.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="col-12 col-md-4 d-flex gap-2">
+          <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-2"></i>Apply filters</button>
+          <a class="btn btn-outline-secondary" href="{% url search_url_name %}">Reset</a>
+        </div>
+      </form>
+      {% if form.non_field_errors %}
+      <div class="alert alert-warning mb-0">{{ form.non_field_errors|join:" " }}</div>
+      {% endif %}
+
+      {% if not rows %}
+      <div class="alert alert-info mb-0">No records found.</div>
+      {% else %}
+      <div class="table-responsive">
+        <table class="table align-middle" id="search-results">
+          <thead>
+            <tr>
+              <th>ID / Code</th>
+              <th>Name</th>
+              <th>Type</th>
+              <th>Department / Course</th>
+              {% if entity == "student" %}<th>Attendance</th><th>Mark</th>{% endif %}
+              <th class="text-end">Open</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td class="font-monospace">{{ row.id }}</td>
+              <td>{{ row.name }}</td>
+              <td><span class="badge text-bg-light border">{{ row.kind|title }}</span></td>
+              <td class="small">{{ row.detail }}{% if row.extra %} <span class="text-muted">{{ row.extra }}</span>{% endif %}</td>
+              {% if entity == "student" %}
+              <td>{% if row.attendance is not None %}{{ row.attendance }}%{% else %}<span class="text-muted">No sessions yet</span>{% endif %}</td>
+              <td>{% if row.mark is not None %}{{ row.mark }}%{% else %}<span class="text-muted">No marks yet</span>{% endif %}</td>
+              {% endif %}
+              <td class="text-end">
+                {% if is_admin and row.open_kind == "user" %}
+                <a class="btn btn-outline-secondary btn-sm" href="{% url 'admin_edit_user' row.user_id %}"><i class="bi bi-eye me-1"></i>View</a>
+                {% elif is_admin and row.open_kind == "course" %}
+                <a class="btn btn-outline-secondary btn-sm" href="{% url 'course_list' %}"><i class="bi bi-eye me-1"></i>View</a>
+                {% else %}
+                <span class="small text-muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if page_obj %}{% include "components/_pagination.html" %}{% endif %}
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

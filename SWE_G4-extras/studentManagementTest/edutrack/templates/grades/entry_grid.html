@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Assessments &amp; Marks{% endblock %}
+{% block page_title %}Assessments &amp; Marks{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <section class="row g-3">
+    <div class="col-12 col-lg-6">
+      <article class="card h-100">
+        <div class="card-header">
+          <h2 class="card-title">New Assessment</h2>
+          <p class="card-subtitle small mb-0">Weights in one course cannot add up to more than 100%</p>
+        </div>
+        <div class="card-body">
+          {% if not courses %}
+          <div class="alert alert-info mb-0">No courses have been assigned to you yet.</div>
+          {% else %}
+          <form method="post" action="{% url 'lecturer_assessment_create' %}" id="assessment-form" class="d-grid gap-3">
+            {% csrf_token %}
+            {% if assessment_form.non_field_errors %}<div class="alert alert-danger mb-0">{{ assessment_form.non_field_errors }}</div>{% endif %}
+            {% for field in assessment_form %}
+            <div>
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+            <div><button class="btn btn-primary" type="submit">Add assessment</button></div>
+          </form>
+          {% endif %}
+        </div>
+      </article>
+    </div>
+
+    <div class="col-12 col-lg-6">
+      <article class="card h-100">
+        <div class="card-header">
+          <h2 class="card-title">Enter a Mark</h2>
+          <p class="card-subtitle small mb-0">Percentage from 0 to 100 for an enrolled student</p>
+        </div>
+        <div class="card-body">
+          {% if not courses %}
+          <div class="alert alert-info mb-0">No courses have been assigned to you yet.</div>
+          {% else %}
+          <form method="post" action="{% url 'lecturer_mark_entry' %}" id="mark-form" class="d-grid gap-3">
+            {% csrf_token %}
+            {% if mark_form.non_field_errors %}<div class="alert alert-danger mb-0">{{ mark_form.non_field_errors }}</div>{% endif %}
+            {% for field in mark_form %}
+            <div>
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+            <div><button class="btn btn-primary" type="submit">Save mark</button></div>
+          </form>
+          {% endif %}
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">My Courses &amp; Assessments</h2>
+    </div>
+    <div class="card-body">
+      {% if not courses %}
+      <div class="alert alert-info mb-0">No courses have been assigned to you yet.</div>
+      {% else %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead><tr><th>Course</th><th>Assessments</th></tr></thead>
+          <tbody>
+            {% for course in courses %}
+            <tr>
+              <td><div class="fw-medium">{{ course.course_name }}</div><span class="badge text-bg-light border mt-1">{{ course.course_code }}</span></td>
+              <td>
+                {% for assessment in course.assessments.all %}
+                <span class="badge badge-muted me-1">{{ assessment.name }} ({{ assessment.weight }}%)</span>
+                {% empty %}
+                <span class="text-muted small">No assessments yet.</span>
+                {% endfor %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

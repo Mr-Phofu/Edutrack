@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Edit course{% endblock %}
+{% block page_title %}Edit course{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Edit {{ course.course_code }}</h2>
+      <p class="card-subtitle small mb-0">The course code cannot be changed. Capacity cannot go below the {{ enrolled_count }} student{{ enrolled_count|pluralize }} currently enrolled.</p>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{% url 'admin_edit_course' course.course_code %}" id="edit-course-form" class="row g-3">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger mb-0">{{ form.non_field_errors }}</div></div>{% endif %}
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="readonly-course-code">Course code</label>
+          <input class="form-control font-monospace" id="readonly-course-code" name="course_code" type="text" value="{{ course.course_code }}" readonly>
+        </div>
+        {% for field in form %}
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <div class="col-12 d-flex gap-2">
+          <button class="btn btn-primary" type="submit">Save changes</button>
+          <a class="btn btn-outline-secondary" href="{% url 'course_list' %}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EduTrack feature documentation</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous" />
+  <style>
+    :root {
+      --ink: #030213;
+      --muted: #717182;
+      --paper: #f5f7fb;
+      --line: rgba(0, 0, 0, 0.08);
+      --ok: #166534;
+      --ok-bg: #dcfce7;
+      --warn: #92400e;
+      --warn-bg: #fef3c7;
+      --off: #7f1d1d;
+      --off-bg: #fee2e2;
+    }
+    html { font-size: 16px; }
+    body {
+      min-height: 100vh;
+      color: #111827;
+      background:
+        radial-gradient(1200px 500px at 10% -10%, rgba(37, 99, 235, 0.12), transparent 55%),
+        radial-gradient(900px 400px at 100% 0%, rgba(3, 2, 19, 0.08), transparent 50%),
+        var(--paper);
+      font-family: Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+    .doc-wrap { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+    .glass {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--line);
+      border-radius: 0.75rem;
+      box-shadow: 0 10px 24px rgba(3, 2, 19, 0.06);
+    }
+    .brand-mark {
+      width: 2.25rem; height: 2.25rem; border-radius: 0.55rem;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--ink); color: #fff; font-weight: 700;
+    }
+    .eyebrow { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    h1, h2, h3 { color: var(--ink); }
+    code, .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86em; }
+    .kpi strong { font-size: 1.75rem; color: var(--ink); line-height: 1.1; }
+    .status-implemented { background: var(--ok-bg); color: var(--ok); }
+    .status-partial { background: var(--warn-bg); color: var(--warn); }
+    .status-missing { background: var(--off-bg); color: var(--off); }
+    .kind-sdd { background: #eff6ff; color: #1d4ed8; }
+    .kind-extra { background: #f3e8ff; color: #6b21a8; }
+    .feature-card.is-hidden { display: none; }
+    .file-list { margin: 0; padding-left: 1.1rem; }
+    .file-list li { margin-bottom: 0.15rem; }
+    .toc a { text-decoration: none; }
+    table code { white-space: nowrap; }
+    .run-box {
+      background: #111827;
+      color: #e5e7eb;
+      border-radius: 0.6rem;
+      padding: 0.9rem 1rem;
+      font-size: 0.88rem;
+    }
+    .run-box code { color: #fff; }
+    .filter-bar .btn { min-height: 36px; }
+  </style>
+</head>
+<body>
+  <div class="doc-wrap">
+    <header class="glass p-4 mb-3">
+      <p class="eyebrow mb-2">Documentation · not a Django route · not the running app</p>
+      <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="brand-mark">E</span>
+            <h1 class="h3 mb-0">EduTrack feature documentation</h1>
+          </div>
+          <p class="mb-0 text-secondary">Standalone list of SDD functional requirements (FR01–FR16) and extra product features, with demo credentials, implementation status, URL paths, and where each feature lives in the finished app.</p>
+        </div>
+        <div class="text-md-end">
+          <span class="badge text-bg-dark">Verified 9 Oct 2026</span>
+          <p class="small text-secondary mb-0 mt-2">Source of truth:<br><code>EduTrack-complete-DO-NOT-PUSH/studentManagement</code></p>
+        </div>
+      </div>
+    </header>
+
+    <div class="alert alert-warning glass border-0" role="alert">
+      <strong>This HTML is docs only.</strong> It is not part of the EduTrack site. There is no Django URL for it. Open this file in a browser (Live Server or double-click). Do not confuse it with <a href="http://127.0.0.1:8000/login/" class="alert-link">http://127.0.0.1:8000/login/</a>.
+    </div>
+
+    <nav class="glass p-3 mb-3 toc" aria-label="On this page">
+      <div class="d-flex flex-wrap gap-3 small">
+        <a href="#run">How to run the app</a>
+        <a href="#demo">Demo accounts</a>
+        <a href="#matrix">Feature matrix</a>
+        <a href="#features">Feature cards</a>
+        <a href="#legend">Legend</a>
+        <a href="#deviations">SDD notes</a>
+      </div>
+    </nav>
+
+    <section class="glass p-4 mb-3" id="run">
+      <h2 class="h5 mb-3">How to run the real app</h2>
+      <p class="mb-2">The working product is the Django project under <code>EduTrack-complete-DO-NOT-PUSH/studentManagement</code>. From a terminal:</p>
+      <div class="run-box mb-3">
+        <div>cd C:\Users\Excalibur\Desktop\CMPG FINAL WEB PROJECT\EduTrack-complete-DO-NOT-PUSH\studentManagement</div>
+        <div>python manage.py seed_demo</div>
+        <div>python manage.py runserver</div>
+      </div>
+      <ul class="mb-0">
+        <li>Then open <a href="http://127.0.0.1:8000/login/">http://127.0.0.1:8000/login/</a> (or <code>/</code> for the public landing page).</li>
+        <li>Project URLconf: <code>studentManagement/urls.py</code> includes <code>Students.urls</code> at <code>''</code>. Django’s own admin is <code>/admin/</code>; EduTrack’s admin UI is <code>/admin-panel/</code>.</li>
+        <li>Optional bulk data for search/performance: <code>python manage.py seed_bulk</code> (password <code>BulkSeed#2026</code>).</li>
+        <li>Database is SQLite (<code>db.sqlite3</code>), not PostgreSQL.</li>
+      </ul>
+    </section>
+
+    <section class="glass p-4 mb-3" id="demo" aria-labelledby="demo-heading">
+      <h2 class="h5" id="demo-heading">Demo accounts</h2>
+      <p class="small text-secondary">Created by <code>python manage.py seed_demo</code> in <code>Students/management/commands/seed_demo.py</code>. The User ID is the Django username.</p>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-3">
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>User ID</th>
+              <th>Password</th>
+              <th>Lands on</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Admin</td>
+              <td><code>20010001</code></td>
+              <td><code>Password123!</code></td>
+              <td><code>/admin-panel/</code></td>
+            </tr>
+            <tr>
+              <td>Lecturer</td>
+              <td><code>30010002</code></td>
+              <td><code>Password123!</code></td>
+              <td><code>/lecturer/roster/</code></td>
+            </tr>
+            <tr>
+              <td>Student</td>
+              <td><code>42104938</code></td>
+              <td><code>Password123!</code></td>
+              <td><code>/student/dashboard/</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="small mb-0">
+        <li><strong>Forced password change.</strong> First sign-in with <code>Password123!</code> redirects to <code>/password/change/</code> until a different password is set. That is expected. Re-run <code>python manage.py seed_demo</code> to reset the demo accounts to the default password.</li>
+        <li><strong>seed_bulk</strong> creates students <code>48000000</code>–<code>48000499</code>, lecturers <code>38000000</code>–<code>38000009</code>, and courses <code>BLK101</code>–<code>BLK120</code>. Password is <code>BulkSeed#2026</code> (skips the forced-change middleware). <code>--clear</code> removes only those generated rows.</li>
+        <li>Forgot-password e-mails are printed to the runserver console (<code>EMAIL_BACKEND = console</code>), not sent over SMTP.</li>
+      </ul>
+    </section>
+
+    <section class="row g-3 mb-3" aria-label="Verification totals">
+      <div class="col-6 col-xl-3"><article class="glass kpi p-3 h-100"><p class="small text-secondary mb-1">Implemented</p><strong>24</strong></article></div>
+      <div class="col-6 col-xl-3"><article class="glass kpi p-3 h-100"><p class="small text-secondary mb-1">Partial</p><strong>0</strong></article></div>
+      <div class="col-6 col-xl-3"><article class="glass kpi p-3 h-100"><p class="small text-secondary mb-1">Not implemented</p><strong>1</strong><span class="small text-secondary d-block">FR03 (no SDD matrix row)</span></article></div>
+      <div class="col-6 col-xl-3"><article class="glass kpi p-3 h-100"><p class="small text-secondary mb-1">Listed here</p><strong>25</strong><span class="small text-secondary d-block">15 SDD FRs + FR03 + 9 extras</span></article></div>
+    </section>
+
+    <section class="glass p-4 mb-3" id="matrix">
+      <h2 class="h5 mb-3">Compact matrix</h2>
+      <p class="small text-secondary">Status comes from grepping <code>Students/urls.py</code> and the matching view functions/templates in the complete app. Feature Tracker <code>STATUS.md</code> was not treated as the source of truth.</p>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Feature</th>
+              <th>Status</th>
+              <th>Main path(s)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>FR01</td><td>Login and sign-out</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/</code> <code>/login/</code> <code>/logout/</code></td></tr>
+            <tr><td>FR02</td><td>Role-based access and dashboards</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/dashboard/</code> plus role homes</td></tr>
+            <tr><td>FR03</td><td>Unspecified (missing from SDD s7 matrix)</td><td><span class="badge status-missing">Not implemented</span></td><td>—</td></tr>
+            <tr><td>FR04</td><td>Admin user accounts</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/admin-panel/users/</code></td></tr>
+            <tr><td>FR05</td><td>Audit log</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/admin-panel/audit-log/</code></td></tr>
+            <tr><td>FR06</td><td>Add domain records</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/admin-panel/users/create/</code></td></tr>
+            <tr><td>FR07</td><td>Edit domain records</td><td><span class="badge status-implemented">Implemented</span></td><td>marks, student, course edit URLs</td></tr>
+            <tr><td>FR08</td><td>Delete with confirmation</td><td><span class="badge status-implemented">Implemented</span></td><td>user / student / course / assessment deletes</td></tr>
+            <tr><td>FR09</td><td>Search with filters</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/admin-panel/search/</code> <code>/lecturer/search/</code></td></tr>
+            <tr><td>FR10</td><td>Student marks and transcript</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/student/marks/</code> <code>/student/transcript/</code></td></tr>
+            <tr><td>FR11</td><td>Data retention / archiving</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/admin-panel/archive/</code></td></tr>
+            <tr><td>FR12</td><td>Summary reports</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/student/report/</code> <code>/admin-panel/reports/</code></td></tr>
+            <tr><td>FR13</td><td>CSV export</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/admin-panel/export/csv/</code> marksheet CSV</td></tr>
+            <tr><td>FR14</td><td>PDF export</td><td><span class="badge status-implemented">Implemented</span></td><td>html2pdf on report pages</td></tr>
+            <tr><td>FR15</td><td>Attendance / performance analytics</td><td><span class="badge status-implemented">Implemented</span></td><td>student, lecturer, admin dashboards</td></tr>
+            <tr><td>FR16</td><td>Disciplinary history view/export</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/admin-panel/conduct/</code> <code>/student/conduct/</code></td></tr>
+            <tr><td>EXTRA</td><td>Course catalog</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/admin-panel/courses/</code></td></tr>
+            <tr><td>EXTRA</td><td>Course allocation</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/admin-panel/courses/allocate/</code></td></tr>
+            <tr><td>EXTRA</td><td>Module registration</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/student/modules/</code></td></tr>
+            <tr><td>EXTRA</td><td>Attendance register</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/lecturer/courses/&lt;id&gt;/attendance/</code></td></tr>
+            <tr><td>EXTRA</td><td>Conduct log</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/lecturer/conduct/</code></td></tr>
+            <tr><td>EXTRA</td><td>Forced password change</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/password/change/</code></td></tr>
+            <tr><td>EXTRA</td><td>Forgot password</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/password/forgot/</code></td></tr>
+            <tr><td>EXTRA</td><td>Publish marks</td><td><span class="badge status-implemented">Implemented</span></td><td><code>/lecturer/publish/</code></td></tr>
+            <tr><td>EXTRA</td><td>seed_bulk (500+ records)</td><td><span class="badge status-implemented">Implemented</span></td><td>management command, no URL</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="glass p-3 mb-3 filter-bar" id="features">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="small text-secondary me-1">Show:</span>
+        <button class="btn btn-dark btn-sm" type="button" data-filter="all">All</button>
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-filter="sdd">SDD FRs</button>
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-filter="extra">Extras</button>
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-filter="implemented">Implemented</button>
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-filter="missing">Not implemented</button>
+      </div>
+    </section>
+
+    <section class="row g-3 mb-3" id="feature-grid">
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR01</span>
+              <span class="badge text-bg-light border">All</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">User login and sign-out</h3>
+          <p class="small text-secondary">SDD s7 FR01 — User.authenticate(); login screen (s6.2). Sign in with 8-digit User ID + password; POST sign-out with confirmation modal.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/</code> <code>/login/</code> <code>/logout/</code> <code>/dashboard/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>home</code>, <code>login_view</code>, <code>logout_view</code>, <code>dashboard_redirect</code></p>
+          <ul class="file-list small">
+            <li>Models: <code>Students/models.py</code> — <code>User</code> (username, password, role, is_active)</li>
+            <li>Views: <code>Students/views/auth_views.py</code></li>
+            <li>URLs: <code>Students/urls.py</code></li>
+            <li>Forms: <code>Students/forms.py</code> — <code>LoginForm</code></li>
+            <li>Templates: <code>edutrack/templates/auth/landing.html</code>, <code>auth/login.html</code>, <code>base.html</code> (sign-out modal)</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR02</span>
+              <span class="badge text-bg-light border">All</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Role-based access control and dashboards</h3>
+          <p class="small text-secondary">SDD s7 FR02 — User.role / hasPermission(). Decorators return 403 for the wrong role; each role has its own home and sidebar.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/dashboard/</code> <code>/student/dashboard/</code> <code>/lecturer/roster/</code> <code>/admin-panel/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>dashboard_redirect</code>, <code>student_dashboard</code>, <code>roster_view</code>, <code>admin_dashboard</code></p>
+          <ul class="file-list small">
+            <li>Models: <code>User.role</code> plus <code>Admin</code>, <code>Lecture</code>, <code>Student</code> profiles</li>
+            <li>Guards: <code>Students/decorators.py</code></li>
+            <li>Views: <code>auth_views.py</code>, <code>student_views.py</code>, <code>lecturer_views.py</code>, <code>admin_views.py</code></li>
+            <li>Templates: <code>analytics/dashboard.html</code>, <code>teachers/list.html</code>, <code>components/_nav_links.html</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="missing">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR03</span>
+              <span class="badge text-bg-light border">Unspecified</span>
+            </div>
+            <span class="badge status-missing">Not implemented</span>
+          </div>
+          <h3 class="h6">No numbered requirement in the SDD matrix</h3>
+          <p class="small text-secondary">The SDD traceability matrix (section 7) jumps from FR02 to FR04. Feature Tracker notes FR03 is mentioned under the User class in SDD s4.2 but has no matrix row and no feature folder. The SDD PDF was not present in the workspace copy of <code>Project Scopes and Documentations/</code> at verification time.</p>
+          <p class="small mb-1"><strong>URLs:</strong> none dedicated</p>
+          <p class="small mb-0"><strong>What exists nearby:</strong> login (FR01), roles (FR02), and admin-created accounts (FR04). There is no public self-registration URL. Treat FR03 as unspecified, not as a missing screen of a known spec.</p>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR04</span>
+              <span class="badge text-bg-light border">Admin</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Admin manages user accounts</h3>
+          <p class="small text-secondary">SDD s7 FR04 — create / edit / deactivate / delete. IDs are 8 digits (students 4/5, staff 2/3). Last active admin cannot be removed. Blank password becomes <code>Password123!</code>.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/admin-panel/users/</code> <code>.../create/</code> <code>.../&lt;id&gt;/edit/</code> <code>.../active/</code> <code>.../delete/</code> <code>.../reset-password/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>admin_user_list</code>, <code>create_user</code>, <code>admin_edit_user</code>, <code>admin_toggle_active</code>, <code>admin_delete_user</code>, <code>admin_reset_password</code></p>
+          <ul class="file-list small">
+            <li>Models: <code>User</code>, <code>Admin</code>, <code>Lecture</code>, <code>Student</code></li>
+            <li>Views: <code>Students/views/user_admin_views.py</code>, <code>admin_views.create_user</code></li>
+            <li>Forms: <code>CreateUserForm</code>, <code>EditUserForm</code></li>
+            <li>Templates: <code>accounts/user_list.html</code>, <code>accounts/user_edit.html</code>, <code>students/registration.html</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR05</span>
+              <span class="badge text-bg-light border">Admin</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Audit log</h3>
+          <p class="small text-secondary">SDD s7 FR05 — append-only activity log. Viewer filters by actor, action, date range. No edit/delete in the UI.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/admin-panel/audit-log/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>admin_audit_log</code> · writer <code>log_action()</code></p>
+          <ul class="file-list small">
+            <li>Models: <code>Students/models.py</code> — <code>AuditLog</code></li>
+            <li>Writer: <code>Students/audit.py</code> (also login/logout signals)</li>
+            <li>Views: <code>Students/views/audit_views.py</code></li>
+            <li>Forms: <code>AuditLogFilterForm</code></li>
+            <li>Templates: <code>edutrack/templates/audit/log.html</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR06</span>
+              <span class="badge text-bg-light border">Admin</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Add domain records</h3>
+          <p class="small text-secondary">SDD s7 FR06 — add student (and course) records. Student add is the Create User form with date of birth and enrolment status. Courses are added from Academics.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/admin-panel/users/create/</code> <code>/admin-panel/courses/</code> <code>/admin-panel/courses/create/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>create_user</code>, <code>course_list</code>, <code>create_course_view</code></p>
+          <ul class="file-list small">
+            <li>Models: <code>Student</code>, <code>Course</code></li>
+            <li>Views: <code>Students/views/admin_views.py</code></li>
+            <li>Forms: <code>CreateUserForm</code>, <code>CourseForm</code></li>
+            <li>Templates: <code>students/registration.html</code>, <code>courses/catalog.html</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR07</span>
+              <span class="badge text-bg-light border">Lecturer / Admin</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Edit domain records</h3>
+          <p class="small text-secondary">SDD s7 FR07 — lecturers create assessments and enter/bulk-update marks; admins edit student profiles and courses; students can update own e-mail and phone.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/lecturer/assessments/new/</code> <code>/lecturer/marks/</code> <code>/lecturer/courses/&lt;id&gt;/assessments/&lt;id&gt;/marks/</code> <code>/admin-panel/students/&lt;n&gt;/edit/</code> <code>/admin-panel/courses/&lt;id&gt;/edit/</code> <code>/student/profile/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>assessment_create_view</code>, <code>mark_entry_view</code>, <code>bulk_mark_entry</code>, <code>admin_edit_student</code>, <code>edit_course_view</code>, <code>student_profile</code></p>
+          <ul class="file-list small">
+            <li>Models: <code>Assessment</code>, <code>AssessmentMark</code>, <code>Student</code>, <code>Course</code></li>
+            <li>Views: <code>lecturer_views.py</code>, <code>user_admin_views.py</code>, <code>admin_views.py</code>, <code>student_views.py</code></li>
+            <li>Templates: <code>grades/entry_grid.html</code>, <code>grades/bulk_mark_entry.html</code>, <code>students/edit_student.html</code>, <code>courses/edit.html</code>, <code>students/profile.html</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR08</span>
+              <span class="badge text-bg-light border">Admin / Lecturer</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Delete with confirmation</h3>
+          <p class="small text-secondary">SDD s7 FR08 — POST-only deletes with CSRF and a confirm step. Courses and students with related data require <code>confirm=yes</code>. User-account delete uses a typed-ID modal.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/admin-panel/users/&lt;id&gt;/delete/</code> <code>/admin-panel/students/&lt;n&gt;/delete/</code> <code>/admin-panel/courses/&lt;id&gt;/delete/</code> <code>/lecturer/assessments/&lt;id&gt;/delete/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>admin_delete_user</code>, <code>admin_delete_student</code>, <code>delete_course_view</code>, <code>lecturer_delete_assessment</code></p>
+          <ul class="file-list small">
+            <li>Views: <code>user_admin_views.py</code>, <code>admin_views.py</code>, <code>lecturer_views.py</code></li>
+            <li>Templates: <code>accounts/user_list.html</code>, <code>students/edit_student.html</code>, <code>courses/catalog.html</code>, <code>grades/entry_grid.html</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR09</span>
+              <span class="badge text-bg-light border">Admin / Lecturer</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Search with filters</h3>
+          <p class="small text-secondary">SDD s7 FR09 — system search (name/ID, role, department, course, enrolment status, attendance and mark ranges). Lecturers are limited to their own courses. Roster also has a quick <code>q</code> filter.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/admin-panel/search/</code> <code>/lecturer/search/</code> <code>/lecturer/roster/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>admin_search</code> (shared), <code>roster_view</code></p>
+          <ul class="file-list small">
+            <li>Search helpers: <code>Students/search.py</code></li>
+            <li>Views: <code>Students/views/search_views.py</code>, <code>lecturer_views.roster_view</code></li>
+            <li>Forms: <code>SearchForm</code></li>
+            <li>Templates: <code>search/system_search.html</code>, <code>teachers/list.html</code></li>
+            <li>Load test data: <code>Students/management/commands/seed_bulk.py</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR10</span>
+              <span class="badge text-bg-light border">Student</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Student marks and transcript</h3>
+          <p class="small text-secondary">SDD s7 FR10 — assessment marks with weighted finals and SA levels 1–7; printable transcript with credit-weighted average and standing. Only published marks count (see EXTRA publish).</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/student/marks/</code> <code>/student/transcript/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>student_marks</code>, <code>academic_transcript</code></p>
+          <ul class="file-list small">
+            <li>Helpers: <code>Students/utils.py</code> — <code>course_mark_summary</code>, <code>overall_standing</code></li>
+            <li>Views: <code>Students/views/student_views.py</code></li>
+            <li>Templates: <code>grades/performance.html</code>, <code>reports/academic_transcript.html</code> (Print uses <code>window.print()</code>)</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR11</span>
+              <span class="badge text-bg-light border">Admin</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Data retention / archiving</h3>
+          <p class="small text-secondary">SDD s7 FR11 names an automated 3–5 year archiving service. The app implements <strong>manual</strong> archive/restore flags on users and courses (rows stay in SQLite; hidden from default lists). There is no scheduled 3–5 year job and no table partitioning. Screens and POST actions are complete.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/admin-panel/archive/</code> <code>/admin-panel/users/&lt;id&gt;/archive/</code> <code>/admin-panel/courses/&lt;id&gt;/archive/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>admin_archive</code>, <code>admin_archive_user</code>, <code>admin_archive_course</code></p>
+          <ul class="file-list small">
+            <li>Models: <code>User.is_archived</code>, <code>User.archived_at</code>, <code>Course.is_archived</code>, <code>Course.archived_at</code></li>
+            <li>Views: <code>Students/views/archive_views.py</code></li>
+            <li>Templates: <code>edutrack/templates/admin/archive.html</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR12</span>
+              <span class="badge text-bg-light border">Student / Admin</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Summary reports</h3>
+          <p class="small text-secondary">SDD s7 FR12 — student academic report and admin institutional report (per-course average, pass rate, SA levels, at-risk students).</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/student/report/</code> <code>/admin-panel/reports/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>student_report</code>, <code>admin_reports</code></p>
+          <ul class="file-list small">
+            <li>Helpers: <code>Students/reports.py</code> — <code>institutional_report</code>, <code>course_report_row</code></li>
+            <li>Views: <code>student_views.py</code>, <code>Students/views/report_views.py</code></li>
+            <li>Templates: <code>reports/student_report.html</code>, <code>reports/institutional.html</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR13</span>
+              <span class="badge text-bg-light border">Lecturer / Admin</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">CSV export</h3>
+          <p class="small text-secondary">SDD s7 FR13 — lecturer marksheet CSV; admin hub for users, enrolments, attendance, and marks. Formula-looking cells are escaped.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/lecturer/courses/&lt;id&gt;/marksheet.csv</code> <code>/admin-panel/export/csv/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>export_marksheet_csv</code>, <code>admin_export_csv</code></p>
+          <ul class="file-list small">
+            <li>Views: <code>lecturer_views.py</code>, <code>Students/views/export_views.py</code></li>
+            <li>Helpers: <code>Students/viewhelpers.csv_safe</code></li>
+            <li>Templates: <code>reports/export_csv.html</code> (marksheet is a file download from the roster/marks UI)</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR14</span>
+              <span class="badge text-bg-light border">Student / Admin</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">PDF export</h3>
+          <p class="small text-secondary">SDD s7 FR14 names ReportLab. The app exports in the <strong>browser</strong> with html2pdf.js on <code>#report-container</code>. Transcript uses Print, not a PDF file. No ReportLab dependency.</p>
+          <p class="small mb-1"><strong>URLs:</strong> same as FR12 — <code>/student/report/</code> <code>/admin-panel/reports/</code></p>
+          <p class="small mb-1"><strong>Client:</strong> <code>edutrack/static/js/pdf-export.js</code> + html2pdf CDN</p>
+          <ul class="file-list small">
+            <li>Templates: <code>reports/student_report.html</code>, <code>reports/institutional.html</code></li>
+            <li>Static: <code>edutrack/static/js/pdf-export.js</code></li>
+            <li>No dedicated Django PDF view (by design)</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR15</span>
+              <span class="badge text-bg-light border">All roles</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Attendance and performance analytics</h3>
+          <p class="small text-secondary">SDD s7 FR15 — student Chart.js dashboard + attendance history; lecturer course analytics (average, levels, attendance trend, at-risk); admin dashboard KPIs from the institutional report.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/student/dashboard/</code> <code>/student/performance.json</code> <code>/student/attendance/</code> <code>/lecturer/analytics/</code> <code>/admin-panel/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>student_dashboard</code>, <code>student_performance_json</code>, <code>student_attendance</code>, <code>lecturer_analytics</code>, <code>admin_dashboard</code></p>
+          <ul class="file-list small">
+            <li>Models: <code>Attendance</code>, <code>AssessmentMark</code></li>
+            <li>Views: <code>student_views.py</code>, <code>Students/views/analytics_views.py</code>, <code>admin_views.admin_dashboard</code></li>
+            <li>Templates: <code>analytics/dashboard.html</code> (student and admin), <code>analytics/lecturer.html</code>, <code>attendance/history.html</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="sdd" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-sdd">FR16</span>
+              <span class="badge text-bg-light border">Admin / Student</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">View and export disciplinary history</h3>
+          <p class="small text-secondary">SDD s7 FR16 — admin list + CSV export; student sees own record. Lecturers <em>create</em> entries on the conduct log (EXTRA), they do not have a separate history-export page.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/admin-panel/conduct/</code> <code>/admin-panel/conduct/export.csv</code> <code>/student/conduct/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>admin_conduct_history</code>, <code>admin_conduct_export</code>, <code>student_conduct_record</code></p>
+          <ul class="file-list small">
+            <li>Models: <code>DisciplinaryHistory</code></li>
+            <li>Views: <code>Students/views/conduct_views.py</code></li>
+            <li>Forms: <code>ConductFilterForm</code></li>
+            <li>Templates: <code>disciplinary/history.html</code> (admin and student)</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="extra" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-extra">EXTRA</span>
+              <span class="badge text-bg-light border">Admin</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Course catalog</h3>
+          <p class="small text-secondary">Not a numbered FR. Academics page: course cards, add course, manage/delete. Supports FR06/FR08.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/admin-panel/courses/</code> <code>/admin-panel/courses/create/</code> <code>/admin-panel/courses/&lt;id&gt;/edit/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>course_list</code>, <code>create_course_view</code>, <code>edit_course_view</code></p>
+          <ul class="file-list small">
+            <li>Models: <code>Course</code></li>
+            <li>Views: <code>Students/views/admin_views.py</code></li>
+            <li>Templates: <code>courses/catalog.html</code>, <code>courses/edit.html</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="extra" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-extra">EXTRA</span>
+              <span class="badge text-bg-light border">Admin</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Course allocation</h3>
+          <p class="small text-secondary">Assign a lecturer to a course and/or enrol a student. Capacity and duplicate-enrolment checks.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/admin-panel/courses/allocate/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>allocate_course_view</code></p>
+          <ul class="file-list small">
+            <li>Models: <code>Course.lecture</code>, <code>Enrollment</code></li>
+            <li>Views: <code>Students/views/admin_views.py</code></li>
+            <li>Forms: <code>AllocateCourseForm</code></li>
+            <li>Templates: <code>teachers/assign_course.html</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="extra" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-extra">EXTRA</span>
+              <span class="badge text-bg-light border">Student</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Module registration</h3>
+          <p class="small text-secondary">Student enrol / drop. Full courses blocked; a course with recorded marks cannot be dropped.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/student/modules/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>module_registration</code> (plus <code>_enroll</code>, <code>_drop</code>)</p>
+          <ul class="file-list small">
+            <li>Models: <code>Enrollment</code>, <code>Course</code></li>
+            <li>Views: <code>Students/views/student_views.py</code></li>
+            <li>Templates: <code>courses/module_registration.html</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="extra" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-extra">EXTRA</span>
+              <span class="badge text-bg-light border">Lecturer</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Attendance register</h3>
+          <p class="small text-secondary">Take the register for one date (today default, not future). Status P / L / A / E. Linked from Mark Entry, not a sidebar item.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/lecturer/courses/&lt;course_id&gt;/attendance/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>mark_attendance</code></p>
+          <ul class="file-list small">
+            <li>Models: <code>Attendance</code></li>
+            <li>Views: <code>Students/views/lecturer_views.py</code></li>
+            <li>Forms: <code>AttendanceRegisterForm</code></li>
+            <li>Templates: <code>attendance/mark_register.html</code> (entry from <code>grades/entry_grid.html</code>)</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="extra" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-extra">EXTRA</span>
+              <span class="badge text-bg-light border">Lecturer</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Conduct log</h3>
+          <p class="small text-secondary">Merits (+) and demerits (−) written to <code>DisciplinaryHistory</code>. Feeds FR16.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/lecturer/conduct/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>conduct_log_view</code></p>
+          <ul class="file-list small">
+            <li>Models: <code>DisciplinaryHistory</code></li>
+            <li>Views: <code>Students/views/lecturer_views.py</code></li>
+            <li>Forms: <code>ConductLogForm</code></li>
+            <li>Templates: <code>disciplinary/incident_form.html</code></li>
+            <li>Score helpers: <code>Students/utils.py</code> — <code>conduct_summary_for_student</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="extra" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-extra">EXTRA</span>
+              <span class="badge text-bg-light border">All</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Forced password change</h3>
+          <p class="small text-secondary">Anyone still using <code>Password123!</code> is redirected until they pick a new password. Middleware, not a role check.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/password/change/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>force_password_change</code></p>
+          <ul class="file-list small">
+            <li>Middleware: <code>Students/middleware.py</code> — <code>ForcePasswordChangeMiddleware</code> (wired in <code>studentManagement/settings.py</code>)</li>
+            <li>Views: <code>Students/views/admin_views.py</code></li>
+            <li>Forms: <code>ForcePasswordChangeForm</code></li>
+            <li>Templates: <code>auth/force_password_change.html</code></li>
+            <li>Constant: <code>Students/utils.py</code> — <code>DEFAULT_PASSWORD</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="extra" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-extra">EXTRA</span>
+              <span class="badge text-bg-light border">Public</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Forgot password / reset</h3>
+          <p class="small text-secondary">Public form by User ID. Token e-mail goes to the console in development. Login page “Forgot password?” links here.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/password/forgot/</code> <code>/password/forgot/done/</code> <code>/password/reset/&lt;uidb64&gt;/&lt;token&gt;/</code> <code>/password/reset/complete/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>forgot_password</code>, <code>password_reset_done</code>, <code>password_reset_confirm</code>, <code>password_reset_complete</code></p>
+          <ul class="file-list small">
+            <li>Views: <code>Students/views/auth_views.py</code></li>
+            <li>Forms: <code>ForgotPasswordForm</code>, <code>ResetPasswordForm</code></li>
+            <li>Templates: <code>auth/forgot_password.html</code>, <code>forgot_password_done.html</code>, <code>reset_password.html</code>, <code>reset_password_done.html</code>, <code>password_reset_email.txt</code></li>
+            <li>Settings: <code>EMAIL_BACKEND = django.core.mail.backends.console.EmailBackend</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="extra" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-extra">EXTRA</span>
+              <span class="badge text-bg-light border">Lecturer</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">Publish marks</h3>
+          <p class="small text-secondary">Publish / unpublish an assessment. Students, transcripts and reports only use published marks; lecturers still see drafts while entering.</p>
+          <p class="small mb-1"><strong>URLs:</strong> <code>/lecturer/publish/</code></p>
+          <p class="small mb-1"><strong>Views:</strong> <code>lecturer_publish_marks</code></p>
+          <ul class="file-list small">
+            <li>Models: <code>Assessment.published</code>, <code>Assessment.published_at</code></li>
+            <li>Views: <code>Students/views/lecturer_views.py</code></li>
+            <li>Mark math: <code>Students/utils.py</code> — <code>course_mark_summary(..., published_only=True)</code></li>
+            <li>Templates: <code>grades/publish.html</code></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="col-12 col-lg-6 feature-card" data-kind="extra" data-status="implemented">
+        <article class="glass p-4 h-100">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <span class="badge kind-extra">EXTRA</span>
+              <span class="badge text-bg-light border">Command</span>
+            </div>
+            <span class="badge status-implemented">Implemented</span>
+          </div>
+          <h3 class="h6">seed_bulk (500+ records)</h3>
+          <p class="small text-secondary">Not a screen. Management command for NFR01 (search/performance with 500 students). Idempotent; <code>--clear</code> removes only BulkSeed rows.</p>
+          <p class="small mb-1"><strong>URLs:</strong> none — run <code>python manage.py seed_bulk</code></p>
+          <p class="small mb-1"><strong>Password:</strong> <code>BulkSeed#2026</code></p>
+          <ul class="file-list small">
+            <li>Command: <code>Students/management/commands/seed_bulk.py</code></li>
+            <li>Demo accounts command: <code>Students/management/commands/seed_demo.py</code></li>
+            <li>Tests: <code>Students/tests/test_seed_bulk.py</code></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="glass p-4 mb-3" id="legend">
+      <h2 class="h5 mb-3">Legend</h2>
+      <ul class="mb-3">
+        <li><span class="badge status-implemented">Implemented</span> — matching URL(s), view function(s), and template(s) exist in the complete app and were checked in <code>Students/urls.py</code>.</li>
+        <li><span class="badge status-partial">Partial</span> — some screens or roles missing. None of the numbered product features fell into this bucket after the URL/view check. Design deviations (below) are called out in the cards instead of being marked Partial.</li>
+        <li><span class="badge status-missing">Not implemented</span> — no dedicated requirement and no dedicated code (FR03 only).</li>
+        <li><span class="badge kind-sdd">FR##</span> — SDD section 7 traceability matrix. <span class="badge kind-extra">EXTRA</span> — built in the product, no FR number of its own.</li>
+      </ul>
+      <p class="small text-secondary mb-0">Paths in this document are relative to <code>EduTrack-complete-DO-NOT-PUSH/studentManagement/</code>. Templates live under <code>edutrack/templates/</code>.</p>
+    </section>
+
+    <section class="glass p-4 mb-3" id="deviations">
+      <h2 class="h5 mb-3">Where the finished app differs from the SDD</h2>
+      <ul class="mb-0">
+        <li><strong>Database:</strong> SDD names PostgreSQL in s5.1 and SQLite in a design-decisions table. The app uses SQLite.</li>
+        <li><strong>FR11:</strong> Manual <code>is_archived</code> flags, not an automated 3–5 year partitioning service.</li>
+        <li><strong>FR14:</strong> Browser html2pdf.js, not ReportLab.</li>
+        <li><strong>NFR02 passwords:</strong> Django’s default password hasher, not bcrypt named in the SDD.</li>
+        <li><strong>FR03:</strong> Missing from the s7 matrix; no folder and no dedicated implementation.</li>
+        <li><strong>FR16 lecturer export:</strong> Lecturers log incidents; CSV export is admin-only; students view their own record.</li>
+      </ul>
+    </section>
+
+    <footer class="small text-secondary">
+      Verified against <code>EduTrack-complete-DO-NOT-PUSH/studentManagement/Students/urls.py</code> and the view modules it imports. This file lives outside the SWE_G4 git repo on purpose. Do not add a Django URL for it.
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var buttons = document.querySelectorAll("[data-filter]");
+      var cards = document.querySelectorAll(".feature-card");
+      buttons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          buttons.forEach(function (other) {
+            other.classList.remove("btn-dark");
+            other.classList.add("btn-outline-secondary");
+          });
+          btn.classList.add("btn-dark");
+          btn.classList.remove("btn-outline-secondary");
+          var key = btn.getAttribute("data-filter");
+          cards.forEach(function (card) {
+            var show = key === "all"
+              || (key === "sdd" && card.getAttribute("data-kind") === "sdd")
+              || (key === "extra" && card.getAttribute("data-kind") === "extra")
+              || (key === "implemented" && card.getAttribute("data-status") === "implemented")
+              || (key === "missing" && card.getAttribute("data-status") === "missing");
+            card.classList.toggle("is-hidden", !show);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

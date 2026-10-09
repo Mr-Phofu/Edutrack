@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <section class="row g-3">
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Overall Attendance</p><div class="d-flex justify-content-between"><strong class="display-value">{% if attendance_stats.percentage is not None %}{{ attendance_stats.percentage }}%{% else %}&ndash;{% endif %}</strong><span class="kpi-icon"><i class="bi bi-calendar-check"></i></span></div></div></article></div>
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Present</p><div class="d-flex justify-content-between"><strong class="display-value">{{ attendance_stats.present }}</strong><span class="kpi-icon"><i class="bi bi-check-circle"></i></span></div></div></article></div>
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Late</p><div class="d-flex justify-content-between"><strong class="display-value">{{ attendance_stats.late }}</strong><span class="kpi-icon"><i class="bi bi-clock"></i></span></div></div></article></div>
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Absent</p><div class="d-flex justify-content-between"><strong class="display-value">{{ attendance_stats.absent }}</strong><span class="kpi-icon"><i class="bi bi-x-circle"></i></span></div></div></article></div>
+  </section>
+
+  {% if attendance_stats.meets_minimum is False %}
+  <div class="alert alert-warning mb-0">Your attendance is below the {{ attendance_stats.minimum|floatformat:0 }}% sub-minimum. Speak to your lecturer.</div>
+  {% endif %}
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Attendance by Course</h2>
+      <p class="card-subtitle small mb-0">(Present + Late) / (Present + Late + Absent). Excused sessions are not counted.</p>
+    </div>
+    <div class="card-body">
+      {% if not course_attendance %}
+      <div class="alert alert-info mb-0">No enrolled courses found.</div>
+      {% else %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead><tr><th>Course</th><th>Present</th><th>Late</th><th>Absent</th><th>Excused</th><th>Attendance</th></tr></thead>
+          <tbody>
+            {% for item in course_attendance %}
+            <tr>
+              <td><div class="fw-medium">{{ item.course.course_name|default:item.course.course_code }}</div><span class="badge text-bg-light border mt-1">{{ item.course.course_code }}</span></td>
+              <td>{{ item.stats.present }}</td>
+              <td>{{ item.stats.late }}</td>
+              <td>{{ item.stats.absent }}</td>
+              <td>{{ item.stats.excused }}</td>
+              <td>
+                {% if item.stats.percentage is not None %}
+                <span class="badge {% if item.stats.meets_minimum %}status-grade{% else %}status-danger{% endif %}">{{ item.stats.percentage }}%</span>
+                {% else %}<span class="text-muted">No sessions yet</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Class-by-Class Register</h2>
+    </div>
+    <div class="card-body">
+      {% if not attendance %}
+      <div class="alert alert-info mb-0">No attendance records found.</div>
+      {% else %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead><tr><th>Date</th><th>Course</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for record in attendance %}
+            <tr>
+              <td>{{ record.class_date|date:"j M Y" }}</td>
+              <td><span class="badge text-bg-light border">{{ record.course.course_code }}</span></td>
+              <td><span class="badge {% if record.status == 'P' %}status-grade{% elif record.status == 'L' or record.status == 'E' %}status-warning{% else %}status-danger{% endif %}">{{ record.get_status_display }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

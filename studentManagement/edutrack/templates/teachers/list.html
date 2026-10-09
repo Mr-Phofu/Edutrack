@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Class Roster{% endblock %}
+{% block page_title %}Class Roster{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">My Students</h2>
+      <p class="card-subtitle small mb-0">Students enrolled in the courses you teach</p>
+    </div>
+    <div class="card-body d-grid gap-3">
+      <form method="get" class="row g-2 align-items-end" id="roster-filter">
+        <div class="col-12 col-md-4">
+          <label class="form-label" for="roster-course">Course</label>
+          <select class="form-select" id="roster-course" name="course">
+            <option value="">All my courses</option>
+            {% for course in courses %}
+            <option value="{{ course.course_code }}"{% if selected_course and selected_course.course_code == course.course_code %} selected{% endif %}>{{ course.course_code }} - {{ course.course_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-md-5">
+          <label class="form-label" for="roster-search">Search</label>
+          <input class="form-control" id="roster-search" type="search" name="q" value="{{ search_text }}" placeholder="Name or student number">
+        </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+          <button class="btn btn-primary" type="submit"><i class="bi bi-search me-2"></i>Filter</button>
+          <a class="btn btn-outline-secondary" href="{% url 'lecturer_roster' %}">Reset</a>
+        </div>
+      </form>
+
+      {% if courses %}
+      <div class="d-grid gap-2" id="course-tools">
+        {% for course in courses %}
+        {% if not selected_course or selected_course.course_code == course.course_code %}
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 border rounded p-2">
+          <div><span class="badge text-bg-light border me-2">{{ course.course_code }}</span><span class="fw-medium">{{ course.course_name }}</span></div>
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'lecturer_mark_attendance' course.course_code %}"><i class="bi bi-calendar-check me-1"></i>Mark Attendance</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'lecturer_export_marksheet' course.course_code %}"><i class="bi bi-filetype-csv me-1"></i>Export Marksheet (CSV)</a>
+          </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if not courses %}
+      <div class="alert alert-info mb-0">No courses have been assigned to you yet.</div>
+      {% elif not roster %}
+      <div class="alert alert-info mb-0">No students found.</div>
+      {% else %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead><tr><th>Student</th><th>Course</th><th>Final Mark</th><th>Level</th><th>Attendance</th><th>Conduct</th></tr></thead>
+          <tbody>
+            {% for row in roster %}
+            <tr>
+              <td><div class="fw-medium">{{ row.student.user.get_full_name|default:row.student.user.username }}</div><span class="small font-monospace text-muted">{{ row.student.student_number }}</span></td>
+              <td><span class="badge text-bg-light border">{{ row.course.course_code }}</span></td>
+              <td>{% if row.marks.final_mark is not None %}{{ row.marks.final_mark }}%{% else %}<span class="text-muted">No marks yet</span>{% endif %}</td>
+              <td>{% if row.marks.level %}<span class="badge badge-default">Level {{ row.marks.level }}</span>{% else %}&ndash;{% endif %}</td>
+              <td>{% if row.attendance.percentage is not None %}<span class="badge {% if row.attendance.meets_minimum %}status-grade{% else %}status-danger{% endif %}">{{ row.attendance.percentage }}%</span>{% else %}<span class="text-muted">No sessions yet</span>{% endif %}</td>
+              <td><span class="badge {% if row.conduct.status == 'Good Standing' %}status-grade{% elif row.conduct.status == 'At Risk' %}status-danger{% else %}status-warning{% endif %}">{{ row.conduct.status }}</span> <span class="small text-muted">{{ row.conduct.score }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

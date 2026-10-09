@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">{{ student.user.get_full_name|default:student.student_number }}</h2>
+      <p class="card-subtitle small mb-0">Your student number and enrolment status are managed by an administrator. You can update your e-mail and phone number.</p>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{% url 'student_profile' %}" id="student-profile-form" class="row g-3">
+        {% csrf_token %}
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="readonly-student-number">Student number</label>
+          <input class="form-control font-monospace" id="readonly-student-number" type="text" value="{{ student.student_number }}" readonly>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="readonly-name">Name</label>
+          <input class="form-control" id="readonly-name" type="text" value="{{ student.user.get_full_name|default:'-' }}" readonly>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="readonly-dob">Date of birth</label>
+          <input class="form-control" id="readonly-dob" type="text" value="{{ student.date_of_birth|default:'-' }}" readonly>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="readonly-status">Enrolment status</label>
+          <input class="form-control" id="readonly-status" type="text" value="{{ student.get_enrollment_status_display }}" readonly>
+        </div>
+        {% for field in form %}
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <div class="col-12 d-flex gap-2">
+          <button class="btn btn-primary" type="submit">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

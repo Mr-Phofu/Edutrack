@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if is_admin %}Disciplinary history{% else %}My conduct record{% endif %}{% endblock %}
+{% block page_title %}{% if is_admin %}Disciplinary history{% else %}My conduct record{% endif %}{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  {% if not is_admin %}
+  <section class="row g-3">
+    <div class="col-12 col-md-6">
+      <article class="card kpi-card h-100">
+        <div class="card-body">
+          <p class="small text-muted">Conduct score</p>
+          <strong class="display-value">{{ conduct.score }}</strong>
+          <p class="mb-0 mt-2"><span class="badge {% if conduct.status == 'Good Standing' %}status-grade{% elif conduct.status == 'At Risk' %}status-danger{% else %}status-warning{% endif %}">{{ conduct.status }}</span></p>
+        </div>
+      </article>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <div class="card-header d-flex flex-column flex-md-row justify-content-between gap-3">
+      <div>
+        <h2 class="card-title">{% if is_admin %}All incidents{% else %}Incidents{% endif %}</h2>
+        <p class="card-subtitle small mb-0">{% if is_admin %}Merits are positive, demerits are negative{% else %}Your recorded merits and demerits{% endif %}</p>
+      </div>
+      {% if is_admin %}
+      <a class="btn btn-outline-secondary align-self-start" href="{% url 'admin_conduct_export' %}?{{ request.GET.urlencode }}"><i class="bi bi-filetype-csv me-2"></i>Export CSV</a>
+      {% endif %}
+    </div>
+    <div class="card-body d-grid gap-3">
+      {% if is_admin and form %}
+      <form method="get" class="row g-2 align-items-end" id="filter-form">
+        <div class="col-12 col-md-3">
+          <label class="form-label" for="id_student_number">Student number</label>
+          {{ form.student_number }}
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label" for="id_date_from">From</label>
+          {{ form.date_from }}
+          {% if form.date_from.errors %}<div class="invalid-feedback d-block">{{ form.date_from.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label" for="id_date_to">To</label>
+          {{ form.date_to }}
+          {% if form.date_to.errors %}<div class="invalid-feedback d-block">{{ form.date_to.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+          <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-2"></i>Filter</button>
+          <a class="btn btn-outline-secondary" href="{% url 'admin_conduct_history' %}">Reset</a>
+        </div>
+      </form>
+      {% endif %}
+
+      {% if not rows %}
+      <div class="alert alert-info mb-0">No conduct incidents found.</div>
+      {% else %}
+      <div class="table-responsive">
+        <table class="table align-middle" id="conduct-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              {% if is_admin %}<th>Student</th>{% endif %}
+              <th>Points</th>
+              <th>Description</th>
+              <th>Action taken</th>
+              {% if is_admin %}<th>Logged by</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td class="small text-nowrap">{{ row.incident_date }}</td>
+              {% if is_admin %}
+              <td><div class="fw-medium">{{ row.student.user.get_full_name|default:row.student.user.username }}</div><span class="small font-monospace text-muted">{{ row.student.student_number }}</span></td>
+              {% endif %}
+              <td>{% if row.points > 0 %}<span class="badge status-grade">{{ row.points|stringformat:"+d" }}</span>{% else %}<span class="badge status-danger">{{ row.points }}</span>{% endif %}</td>
+              <td>{{ row.description }}</td>
+              <td>{{ row.action_taken|default:"—" }}</td>
+              {% if is_admin %}<td class="small">{% if row.logged_by %}{{ row.logged_by.user.get_full_name|default:row.logged_by.employee_id }}{% else %}—{% endif %}</td>{% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "components/_pagination.html" %}
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

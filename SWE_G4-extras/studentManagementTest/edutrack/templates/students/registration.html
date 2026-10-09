@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Create User{% endblock %}
+{% block page_title %}Create User{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">New Account</h2>
+      <p class="card-subtitle small mb-0">Student IDs are 9 digits starting with 4 or 5. Lecturer and admin IDs are 8 digits starting with 2 or 3.</p>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{% url 'admin_create_user' %}" id="create-user-form" class="row g-3">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger mb-0">{{ form.non_field_errors }}</div></div>{% endif %}
+        {% for field in form %}
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <div class="col-12 d-flex gap-2">
+          <button class="btn btn-primary" type="submit">Create account</button>
+          <a class="btn btn-outline-secondary" href="{% url 'admin_dashboard' %}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,1074 @@
+/* ============================================================================
+   LANDING PAGE STYLES
+   Self-contained stylesheet for the EduTrack landing page. It carries its own
+   design tokens so this folder has NO dependency on files elsewhere in the
+   project - it can be moved, copied or served on its own and still render
+   correctly.
+
+   Contents:
+     1. Design tokens
+     2. Base page surface
+     3. Utility / eyebrow bar
+     4. Status pill + pulse animation
+     5. Accessibility, responsive & placeholder
+   ============================================================================ */
+
+/* ---------------------------------------------------------------------------
+   1. DESIGN TOKENS
+   These match the values in the main app's theme so the landing page looks
+   like the same product. Duplicated deliberately - see the note above.
+   --------------------------------------------------------------------------- */
+:root {
+  --color-primary: #030213;         /* brand near-black */
+  /* Pressed state for black buttons. Kept in the same near-black family as
+     --color-primary (hue and saturation unchanged, only lightness lifted) so a
+     pressed button still reads as "the black button" rather than as a new
+     colour. Roughly 4x more visible than the old 14-unit gap between the rest
+     and hover shades. */
+  --color-primary-active: #3a3856;  /* lighter black: press feedback */
+  --color-background: #f5f7fb;
+  --color-foreground: #111827;
+  --color-muted-foreground: #717182;
+  --color-accent: #e9ebef;          /* hover fill for secondary surfaces */
+  --color-info-bg: #eff6ff;         /* tinted informational surface */
+  --color-info-text: #2563eb;       /* informational accent */
+  --color-border: rgba(0, 0, 0, 0.1);
+  --color-input-bg: #f3f3f5;         /* form field fill */
+  --color-error: #d4183d;            /* invalid field border */
+  --color-error-bg: #fee2e2;         /* invalid field tinted fill */
+  --color-card: #ffffff;            /* surfaces: cards, KPI tiles, footer */
+  --color-muted: #ececf0;           /* neutral fills: KPI icon chips */
+  --radius-input: 0.375rem;
+  --radius-card: 0.75rem;           /* card corner radius */
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06); /* card elevation */
+  --topbar-height: 3.25rem;         /* height of the top bar (section 6) */
+  --kpi-height: 124px;              /* KPI tile height, keeps a row aligned */
+  --kpi-padding: 1.25rem;
+  --focus-ring: 0 0 0 0.2rem rgba(3, 2, 19, 0.18);
+}
+
+/* ---------------------------------------------------------------------------
+   2. BASE PAGE SURFACE
+   100vh is declared before 100dvh so mobile browsers use the dynamic viewport
+   and the page does not jump when the browser chrome collapses.
+   --------------------------------------------------------------------------- */
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* ---------------------------------------------------------------------------
+   3. UTILITY / EYEBROW BAR
+   A thin dark strip that sits directly above the navbar. Left side holds the
+   support email, right side holds the live status pill.
+
+   Markup contract (index.html):
+     .eyebrow-bar            -> the strip
+       .container            -> Bootstrap row, holds the left/right split
+         .eyebrow-bar__email -> left, an <a>
+         .status-pill        -> right
+   --------------------------------------------------------------------------- */
+.eyebrow-bar {
+  background: var(--color-primary);
+  color: #fff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* min-height drives the strip's thickness (36px, matching the control height
+   used across the app). Padding keeps it comfortable if text ever wraps. */
+.eyebrow-bar__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 36px;
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+
+/* --- Left: the support email ---------------------------------------------- */
+/* Reads as plain text at rest, becomes a link on hover or keyboard focus. */
+.eyebrow-bar__email {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0; /* allows the text to truncate instead of forcing overflow */
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+.eyebrow-bar__email:hover,
+.eyebrow-bar__email:focus-visible {
+  color: #fff;
+}
+.eyebrow-bar__email .bi {
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.5);
+  transition: color 0.18s ease;
+}
+.eyebrow-bar__email:hover .bi,
+.eyebrow-bar__email:focus-visible .bi {
+  color: #fff;
+}
+
+/* A long address on a narrow screen is clipped with an ellipsis rather than
+   pushing the status pill off the right edge. */
+.eyebrow-bar__email-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Right: the status pill ------------------------------------------------ */
+/* A 999px radius on a short, fully-padded box gives the rounded pill. The
+   rgba fills keep it translucent so it sits inside the dark strip without
+   looking like a solid white block. */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 0 0 auto; /* never let the flex row squeeze the pill */
+  padding: 0.24rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+}
+.status-pill__text {
+  line-height: 1;
+}
+
+/* ---------------------------------------------------------------------------
+   4. THE PULSE
+   The dot is a solid green circle with a soft static halo, so it still reads as
+   "online" even when the animation is suppressed.
+   --------------------------------------------------------------------------- */
+.status-pill__dot {
+  position: relative; /* positioning parent for the ::after ring below */
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+}
+
+/* A second copy of the dot that scales up and fades out on repeat. Because the
+   parent is position:relative and this child is inset:0, the expanding ring
+   stays centred on the dot instead of drifting away from it. */
+.status-pill__dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #22c55e;
+  animation: status-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Two keyframes do the whole effect: grow and fade, then hold invisible until
+   the next cycle snaps it back to scale(1) and starts again. */
+@keyframes status-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70%,
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   5. ACCESSIBILITY, RESPONSIVE & PLACEHOLDER
+   --------------------------------------------------------------------------- */
+
+/* Keyboard focus ring on the email link. */
+.eyebrow-bar__email:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: var(--radius-input);
+}
+
+/* Reduced motion: the pulse is decorative feedback, not information, so
+   switching it off loses nothing. The solid dot remains. */
+@media (prefers-reduced-motion: reduce) {
+  .status-pill__dot::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Narrow screens: tighten the type and padding so the email and the pill can
+   still share one line at roughly 320px wide. */
+@media (max-width: 400px) {
+  .eyebrow-bar__inner {
+    gap: 0.5rem;
+  }
+  .eyebrow-bar__email {
+    font-size: 0.7rem;
+  }
+  .eyebrow-bar__email .bi {
+    font-size: 0.7rem;
+  }
+  .status-pill {
+    font-size: 0.64rem;
+    padding: 0.22rem 0.55rem;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   6. TOP BAR
+   Ported from the app's custom-theme.css (its sections 3, 9, 10 and 14) and
+   adapted for a page that has no fixed sidebar rail.
+
+   THE ONE SIGNIFICANT CHANGE: in the app shell `.top-header` is
+   `position: fixed` with `left: var(--sidebar-width)`, because the fixed
+   sidebar occupies the left 16rem. This page has no sidebar, so the bar spans
+   the full width and uses `position: sticky` instead - it still stays put
+   while the page scrolls, but it stays in the document flow, so the utility
+   bar above it is never covered.
+   --------------------------------------------------------------------------- */
+.top-header {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 10;
+  /* The bar is a flex container so its single row can be centred vertically.
+     Without this the row sat flush against the top edge, and the bell's badge
+     (top-0 + translate-middle) overflowed upward into the utility bar. */
+  display: flex;
+  align-items: center;
+  /* Height comes from PADDING, not min-height, because that is the only way to
+     guarantee clear space above the row for the badge to occupy. min-height is
+     kept purely as a floor and is normally the smaller of the two.
+     The top value is deliberately larger than the bottom: the badge only ever
+     overflows upward, so the extra room is needed on one side only. */
+  padding-top: 0.85rem;   /* ~13.6px - clears the ~7px badge overhang */
+  padding-bottom: 0.6rem; /* ~9.6px  - just optical balance */
+  min-height: var(--topbar-height);
+  background: rgba(245, 247, 251, 0.72);
+  /* Soft white inner edge, matching the app shell's hairline. */
+  border-bottom: 1px solid rgba(255, 255, 255, 0.55) !important;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+  backdrop-filter: blur(10px) saturate(120%);
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+}
+
+/* Inner row: identity cluster left, action cluster right, vertically centred.
+   space-between pins the account controls to the right edge, which is the
+   app shell's behaviour - the title hugs the left, the search/bell/avatar hug
+   the right. */
+.topbar-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* width:100% so the row fills the padded flex parent. The old `height:100%`
+     was dropped - the parent now sizes itself from its own padding, and a
+     percentage height against that would resolve to auto anyway. */
+  width: 100%;
+}
+
+/* The bar owns its own height, so drop the page padding Bootstrap applies. */
+.top-header > .page-content {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+/* Compact type scale: the bar must not compete with page headings. */
+.top-header .small {
+  font-size: 0.625rem;
+  line-height: 1;
+}
+.top-header h1 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.top-header .btn {
+  min-height: 28px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.7rem;
+}
+/* Icon-only buttons keep a square hit area even at 28px tall. */
+.top-header .touch-target {
+  min-width: 30px;
+  min-height: 30px;
+}
+
+/* The .avatar, .form-control and .search-control overrides that used to sit here
+   were deleted along with the account chip, search field and avatar when the
+   top bar became brand + Log In. Re-add them with those components. */
+
+/* --- Shared control sizing ------------------------------------------------ */
+/* 36px is the app-wide control height; the same value the utility bar uses. */
+.btn,
+.form-control,
+.form-select {
+  min-height: 36px;
+  border-radius: var(--radius-input);
+}
+.btn {
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  /* Two speeds on purpose. Colour fades in over 180ms so hover feels smooth,
+     but the PRESSED state snaps in 60ms so a normal click actually shows it —
+     a click is often shorter than a single 180ms fade, which is why the shade
+     was previously invisible on a quick tap. transform is deliberately NOT
+     transitioned: letting the button depress on press is the extra tactile cue
+     that makes the press readable even on a very fast click. */
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.06s ease;
+}
+
+.btn-primary:active,
+.btn-primary:focus:active {
+  --bs-btn-active-bg: var(--color-primary-active);
+  --bs-btn-active-border-color: var(--color-primary-active);
+  background-color: var(--color-primary-active) !important;
+  border-color: var(--color-primary-active) !important;
+  color: #fff;
+}
+
+/* Outline buttons invert the relationship: their rest state is a transparent
+   surface over the page background, so on press they fill with a faint
+   charcoal wash rather than going darker. This is the Bootstrap convention
+   (btn-dark on light surfaces behaves the same way) and it keeps both button
+   types legible when pressed. */
+.btn-outline-secondary:active,
+.btn-outline-secondary:focus:active {
+  --bs-btn-active-bg: var(--color-primary-active);
+  --bs-btn-active-border-color: var(--color-primary-active);
+  background-color: var(--color-primary-active) !important;
+  border-color: var(--color-primary-active) !important;
+  color: #fff;
+}
+.btn-primary {
+  --bs-btn-bg: var(--color-primary);
+  --bs-btn-border-color: var(--color-primary);
+  --bs-btn-hover-bg: #17162a;
+  --bs-btn-hover-border-color: #17162a;
+  --bs-btn-active-bg: #17162a;
+  --bs-btn-active-border-color: #17162a;
+  --bs-btn-color: #fff;
+}
+.btn-outline-secondary {
+  --bs-btn-color: var(--color-foreground);
+  --bs-btn-border-color: var(--color-border);
+  --bs-btn-hover-color: var(--color-foreground);
+  --bs-btn-hover-bg: var(--color-accent);
+  --bs-btn-hover-border-color: var(--color-border);
+  --bs-btn-active-color: var(--color-foreground);
+  --bs-btn-active-bg: var(--color-accent);
+  --bs-btn-active-border-color: var(--color-border);
+}
+.form-control {
+  background-color: #f3f3f5;
+  border-color: var(--color-border);
+}
+.btn:focus-visible,
+.form-control:focus {
+  box-shadow: var(--focus-ring);
+  border-color: #8b8b98;
+}
+
+/* --- Flex helper ---------------------------------------------------------- */
+/* Flex items default to min-width:auto, which stops .text-truncate from ever
+   shrinking. This is the utility the app shell refers to. */
+.min-width-0 {
+  min-width: 0;
+}
+
+/* --- Brand lockup (left side of the top bar) ------------------------------ */
+/* The wordmark is a live <a> so the whole lockup is clickable back to home. */
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  text-decoration: none;
+  color: var(--color-foreground);
+  border-radius: var(--radius-input);
+}
+.brand-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+/* The logo is the letter "E" drawn in CSS, not an image. The source asset in
+   the project (Logo\logo 1.jpg) is 2752x1536 at 1.3 MB - far too heavy for a
+   ~32px slot, and it would look soft next to crisp text. Swapping in a real
+   asset later only means replacing this rule and the span in index.html. */
+.brand-mark {
+  width: 2rem; /* 32px, matching the app shell's sidebar brand tile */
+  height: 2rem;
+  flex: 0 0 2rem; /* never let flex squash the square into a rectangle */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.brand-wordmark {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* --- Log In button (right side of the top bar) ---------------------------- */
+/* Slightly larger than the icon buttons it replaced, because it is now the only
+   action on the bar and deserves the visual weight.
+   The selector repeats .top-header because `.top-header .btn` (two classes)
+   outranks a single class and would otherwise shrink this back to 28px. */
+.top-header .topbar-cta {
+  min-height: 34px;
+  padding: 0.35rem 1.15rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* --- Avatar --------------------------------------------------------------- */
+/* Unused: the account chip was removed when the top bar became brand + Log In.
+   Kept out of the file deliberately - re-add it if a signed-in avatar returns. */
+
+/* --- Search control ------------------------------------------------------- */
+/* Unused: the global search field was removed from the top bar. Re-add with the
+   avatar if a signed-in top bar comes back. */
+
+/* --- Drawer links (mobile offcanvas) -------------------------------------- */
+/* The .sidebar-link rules were removed with the mobile drawer. A landing page
+   has no sections to navigate between, so they no longer styled anything.
+   Re-add them from custom-theme.css section 8 if an app shell ever lands
+   inside this page. */
+
+/* --- Touch targets (WCAG 2.5.5) ------------------------------------------- */
+.touch-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* --- Responsive ----------------------------------------------------------- */
+@media (max-width: 575.98px) {
+  .top-header h1 {
+    font-size: 0.85rem;
+  }
+  .top-header .small {
+    font-size: 0.6rem;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   7. HERO
+   Two equal columns on large screens: copy on the left, media slot on the
+   right. The media slot is a dashed placeholder sized by aspect-ratio, so when
+   a real illustration is dropped in the layout does not shift.
+   --------------------------------------------------------------------------- */
+.hero {
+  padding: 4.5rem 0 4rem;
+  background:
+    /* A soft blue bloom behind the copy, echoing the .welcome-panel gradient
+       from custom-theme.css section 17. */
+    radial-gradient(1100px 380px at 12% -15%, rgba(59, 130, 246, 0.1), transparent 62%),
+    linear-gradient(180deg, #ffffff 0%, var(--color-background) 100%);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Small pill above the headline that names the product category. */
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* clamp() keeps the headline readable from 320px up to a wide desktop without
+   needing breakpoint-specific font sizes. */
+.hero-title {
+  font-size: clamp(2.1rem, 5vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  margin-bottom: 1.1rem;
+}
+.hero-lead {
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--color-muted-foreground);
+  max-width: 34rem;
+  margin-bottom: 1.75rem;
+}
+
+/* Media placeholder. Swap the inner markup for an <img> or <svg> when the
+   illustration is ready; the box already reserves the space. */
+.hero-media {
+  aspect-ratio: 4 / 3; /* reserves height without a fixed px value */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border: 2px dashed #b8bbc5; /* matches .empty-state in the main theme */
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+  color: var(--color-muted-foreground);
+}
+.hero-media .bi {
+  font-size: 2.5rem;
+  opacity: 0.5;
+}
+.hero-media-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-foreground);
+  margin: 0;
+}
+.hero-media-hint {
+  font-size: 0.78rem;
+  margin: 0;
+  max-width: 18rem;
+}
+
+/* ---------------------------------------------------------------------------
+   8. SPONSOR / TRUST STRIP
+   --------------------------------------------------------------------------- */
+.sponsor-strip {
+  padding: 2.25rem 0;
+  background: var(--color-card);
+  border-bottom: 1px solid var(--color-border);
+}
+.sponsor-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+  margin-bottom: 1.25rem;
+}
+
+/* Text placeholders where real brand logos go. Kept as text so the strip is
+   meaningful before any artwork exists; greyed to read as a watermark. */
+.sponsor-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-input);
+  color: #9aa0ae;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-align: center;
+  filter: grayscale(1);
+  opacity: 0.85;
+  transition: opacity 0.18s ease, color 0.18s ease;
+}
+.sponsor-logo:hover {
+  opacity: 1;
+  color: var(--color-foreground);
+}
+
+/* --- Sponsor carousel ------------------------------------------------------ */
+/* Autoplay only. Bootstrap positions .carousel-indicators absolutely at the
+   bottom, so the carousel needs bottom padding or the dots land on the names.
+   The padding is generous because the names wrap to two lines on narrow
+   screens, and the dots must clear the tallest slide. */
+.sponsor-carousel {
+  padding-bottom: 1.5rem;
+}
+
+/* Institution names can wrap to two lines, so the boxes are top-aligned and
+   given a floor height to stop the row rhythm jumping between slides. */
+.sponsor-carousel .sponsor-logo {
+  min-height: 3.25rem;
+  height: auto;
+  padding: 0.5rem 0.6rem;
+  line-height: 1.3;
+}
+
+/* Bootstrap's default indicators are white, which is invisible on this white
+   strip. They are recoloured to a neutral grey with an active state. */
+.sponsor-carousel .carousel-indicators {
+  margin-bottom: 0;
+}
+.sponsor-carousel .carousel-indicators [data-bs-target] {
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  border: 0;
+  border-radius: 50%;
+  background-color: #c3c7d0;
+  opacity: 1;
+  transition: background-color 0.2s ease;
+}
+.sponsor-carousel .carousel-indicators .active {
+  background-color: var(--color-primary);
+}
+
+/* No .carousel-control-prev / -next rules here: the arrows were removed, so
+   Bootstrap's default white-on-white arrow styling has nothing to override. */
+
+/* ---------------------------------------------------------------------------
+   9. KPI ROW
+   Ported from custom-theme.css sections 7 (progress) and 11 (KPI cards), so the
+   landing page's stats tiles look identical to the ones inside the app.
+   Values are the institutional aggregates from the app's dashboard template.
+   --------------------------------------------------------------------------- */
+
+/* Card surface, ported from custom-theme.css section 4.
+   This rule is load-bearing: without it the KPI tiles fall through to
+   Bootstrap's stock .card, which uses a 0.5rem radius and Bootstrap's own
+   border/shadow. The tiles would then look subtly different from the identical
+   tiles inside the app, which is exactly what this section is meant to avoid. */
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: var(--shadow-md);
+}
+
+.kpi-card {
+  height: var(--kpi-height);
+  min-height: var(--kpi-height);
+  flex: 0 0 var(--kpi-height);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.kpi-card .card-body {
+  height: 100%;
+  min-height: 0;
+  padding: var(--kpi-padding);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.kpi-card .display-value {
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+/* Muted rounded square holding the metric glyph. */
+.kpi-icon {
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  background: var(--color-muted);
+  color: var(--color-primary);
+}
+.kpi-trend {
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.kpi-trend--up {
+  color: #166534;
+}
+
+/* Progress track used by the attendance tile. */
+.progress {
+  height: 0.5rem;
+  background: rgba(3, 2, 19, 0.12);
+  border-radius: 999px;
+}
+.progress-bar {
+  background: var(--color-primary);
+  border-radius: inherit;
+}
+
+/* ---------------------------------------------------------------------------
+   10. CLOSING SUMMARY
+   Centred recap and final call to action, between the KPI row and the footer.
+   --------------------------------------------------------------------------- */
+.closing {
+  padding: 4.5rem 0;
+  background: linear-gradient(180deg, var(--color-background) 0%, #ffffff 100%);
+  border-top: 1px solid var(--color-border);
+}
+.closing-title {
+  font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  margin-bottom: 1rem;
+}
+.closing-text {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--color-muted-foreground);
+  margin-bottom: 0;
+}
+/* The two buttons are centred by .justify-content-center on the flex row; a
+   max-width stops the paragraph from running to a 900px measure on desktop,
+   which is roughly twice the comfortable reading width. */
+.closing .col-lg-8 {
+  max-width: 44rem;
+}
+
+/* ---------------------------------------------------------------------------
+   11. FOOTER
+   Built entirely from tokens defined in custom-theme.css section 1, so it
+   inherits the same radii, borders and elevation as the rest of the product.
+   The surface is the brand near-black, mirroring the utility bar above.
+   --------------------------------------------------------------------------- */
+.site-footer {
+  background: #06050f;
+  color: rgba(255, 255, 255, 0.7);
+  padding: 3.5rem 0 0;
+  margin-top: auto;
+}
+.site-footer .brand-link {
+  color: #fff;
+}
+.site-footer .brand-mark {
+  background: #fff; /* inverted tile so the mark stays visible on dark */
+  color: var(--color-primary);
+}
+
+.footer-heading {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+  margin-bottom: 1rem;
+}
+.footer-link {
+  display: inline-block;
+  padding: 0.2rem 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+.footer-link:hover,
+.footer-link:focus-visible {
+  color: #fff;
+}
+
+/* Bottom bar: hairline above, small print below. */
+.footer-bottom {
+  margin-top: 3rem;
+  padding: 1.25rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* ---------------------------------------------------------------------------
+   12. PAGE FRAME
+   Sticky top bar + footer need a flex column on the body so a short page still
+   pins the footer to the bottom of the viewport.
+   --------------------------------------------------------------------------- */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+body > main {
+  flex: 1 0 auto;
+}
+
+/* ---------------------------------------------------------------------------
+   13. LOGIN PAGE — split layout
+   Two equal columns: sign-in form on the left, decorative image block on the
+   right. The app's own form (templates/components/login_form.html) is a Django
+   template and cannot be linked from a static page, so login.html reproduces
+   its fields and wording using the styles below.
+
+   Breakpoint: below lg the two columns stack and the image block is dropped
+   entirely, because a decorative panel is not worth a full screen of scroll on
+   a phone where the form is the only thing the visitor came for.
+   --------------------------------------------------------------------------- */
+/* The old .auth-split wrapper and .auth-panel were removed: the image block is
+   no longer a sibling of the form, it now lives INSIDE the single card. */
+
+.auth-body {
+  background: var(--color-card);
+}
+
+/* --- The dialog ----------------------------------------------------------- */
+/* Full-viewport grey stage that centres the card. The grey is what makes the
+   white card read as a distinct object floating on the page. */
+.auth-stage {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1.5rem;
+  background: var(--color-background);
+}
+
+/* ONE card holding both halves. Border, radius and shadow are modelled on
+   Bootstrap's .modal-content so it reads as a dialog rather than as page text.
+   90% of the viewport, capped so it does not sprawl on a very wide display,
+   and forced back to full width on small screens where a percentage width
+   would leave an unusable column. */
+.auth-card {
+  width: 90%;
+  max-width: 1400px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12);
+  /* Clips the image block to the card's rounded corners, so the right-hand
+     corners do not square off the card. */
+  overflow: hidden;
+}
+
+/* Two equal columns inside the card. min-height gives the dialog a steady
+   height so swapping the placeholder image for a real one cannot collapse it. */
+.auth-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 560px;
+}
+
+/* --- Left: the form column ------------------------------------------------ */
+/* The form is LEFT aligned. Only the welcome header is centred (see
+   .auth-centre) - that is the conventional split: centred branding and
+   headline, left-aligned fields where the eye starts reading. */
+.auth-form-col {
+  padding: 3rem 2.75rem;
+  text-align: left;
+}
+
+/* Centred element inside the form column: centres text and, for the brand
+   link, the flex row as well. */
+.auth-centre {
+  text-align: center;
+}
+.brand-link.auth-centre {
+  /* Must be display:flex, not inline-flex. An inline-flex box shrinks to its
+     content, and text-align on it has no effect - so the tile sat hard left in
+     the column. A block-level flex box fills the column, and justify-content
+     then centres the mark within it. */
+  display: flex;
+  justify-content: center;
+}
+
+/* The login card shows the mark on its own, with no wordmark beside it, so it
+   is scaled up from the 32px navbar size to sit properly above the headline.
+   The lighter corner radius keeps the larger tile from looking too soft. */
+.brand-mark.auth-mark {
+  width: 2.75rem; /* 44px */
+  height: 2.75rem;
+  flex: 0 0 2.75rem;
+  border-radius: 0.75rem;
+  font-size: 1.3rem;
+}
+
+.auth-title {
+  font-size: clamp(1.9rem, 4vw, 2.4rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin-bottom: 0.5rem;
+}
+.auth-subtitle {
+  font-size: 0.9rem;
+  color: var(--color-muted-foreground);
+  margin-bottom: 2.25rem;
+}
+
+/* Field header: label hard left, recovery link hard right, one baseline. */
+.auth-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.4rem;
+}
+.auth-form-col .form-label {
+  margin-bottom: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.auth-forgot {
+  font-size: 0.78rem;
+  color: var(--color-muted-foreground);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.auth-forgot:hover,
+.auth-forgot:focus-visible {
+  color: var(--color-foreground);
+  text-decoration: underline;
+}
+
+.auth-submit {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 1.5rem;
+  border-radius: 999px; /* fully rounded, matching the reference design */
+  font-size: 0.9rem;
+}
+
+/* The "Don't have an account? Sign Up" block was removed — EduTrack accounts
+   are issued by an institution's administrator, so there is no self sign-up and
+   no public sign-up page to link to. The .auth-alt rules went with it. */
+
+/* Footer links: Help / Terms / Privacy, pinned to the bottom of the panel. */
+.auth-foot {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  font-size: 0.78rem;
+}
+.auth-foot a {
+  color: var(--color-muted-foreground);
+  text-decoration: none;
+}
+.auth-foot a:hover,
+.auth-foot a:focus-visible {
+  color: var(--color-foreground);
+  text-decoration: underline;
+}
+
+/* --- Right: the image block, inside the card ------------------------------ */
+/* Decorative only, so it is aria-hidden in the markup. It fills the right half
+   of the card at full height rather than the whole viewport, because it is now
+   a panel WITHIN the dialog. The gradient is a stand-in: to use a real
+   photograph, set background-image here instead, e.g.
+     background-image: url("Static/login-art.jpg");
+   and delete the two overlay pseudo-elements. */
+.auth-art {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(150deg, #e4e4e8 0%, #b4b4bd 42%, #7c7c88 72%, #4a4a55 100%);
+}
+
+/* Halftone dot screen over the image, approximating the dithered treatment in
+   the reference design. radial-gradient repeats one dot per tile; the multiply
+   blend darkens the underlying image so the dots read as a print screen. */
+.auth-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.42) 1px, transparent 1.6px);
+  background-size: 4px 4px;
+  mix-blend-mode: multiply;
+}
+/* Soft vignette to stop the gradient reading as a flat block. */
+.auth-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 40%, transparent 40%, rgba(0, 0, 0, 0.28) 100%);
+}
+
+/* Below lg the dialog stops being a two-up: the form goes full width and the
+   image is dropped, because a decorative panel is not worth a screen of scroll
+   on a phone where the form is the only reason the visitor arrived. */
+@media (max-width: 991.98px) {
+  .hero .row {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .auth-card {
+    width: 100%;
+  }
+  .auth-grid {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .auth-art {
+    display: none;
+  }
+  .auth-form-col {
+    padding: 2.25rem 1.5rem;
+  }
+  .auth-stage {
+    padding: 1.5rem 1rem;
+  }
+}
+
+/* --- Form validation (ported from custom-theme.css section 5) -------------- */
+/* .is-invalid is applied by Static/login.js. Border plus tinted fill together,
+   so the error is never signalled by colour alone. */
+.form-control.is-invalid {
+  border-color: var(--color-error);
+  background-color: var(--color-error-bg);
+}
+/* .invalid-feedback is display:none until .is-invalid reveals it. */
+.invalid-feedback {
+  color: #991b1b;
+  font-size: 0.78rem;
+}
+
+/* Inline status line under the submit button. aria-live so a screen reader
+   announces the outcome of the attempt. */
+.auth-status {
+  display: none;
+  margin-top: 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid;
+  border-radius: var(--radius-input);
+  font-size: 0.82rem;
+  text-align: center;
+}
+.auth-status.is-visible {
+  display: block;
+}
+.auth-status--info {
+  border-color: #bfdbfe;
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+}
+.auth-status--error {
+  border-color: #fecaca;
+  background: var(--color-error-bg);
+  color: #991b1b;
+}
+
+/* --- Print ---------------------------------------------------------------- */
+@media print {
+  .top-header,
+  .no-print,
+  .btn {
+    display: none !important;
+  }
+}

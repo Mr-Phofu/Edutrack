@@ -1,0 +1,24 @@
+{# Expects page_obj and querystring (the other GET filters, already urlencoded) #}
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mt-3" aria-label="Pagination" data-pagination>
+  <span class="small text-muted" data-pagination-summary>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} &middot; {{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }}</span>
+  <div class="btn-group" role="group" aria-label="Pages">
+    {% if page_obj.has_previous %}
+    <a class="btn btn-outline-secondary btn-sm" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page=1">First</a>
+    <a class="btn btn-outline-secondary btn-sm" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+    {% else %}
+    <span class="btn btn-outline-secondary btn-sm disabled">First</span>
+    <span class="btn btn-outline-secondary btn-sm disabled">Previous</span>
+    {% endif %}
+    {% if page_obj.has_next %}
+    <a class="btn btn-outline-secondary btn-sm" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+    <a class="btn btn-outline-secondary btn-sm" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.paginator.num_pages }}">Last</a>
+    {% else %}
+    <span class="btn btn-outline-secondary btn-sm disabled">Next</span>
+    <span class="btn btn-outline-secondary btn-sm disabled">Last</span>
+    {% endif %}
+  </div>
+</nav>
+{% elif page_obj.paginator.count %}
+<p class="small text-muted mt-3 mb-0">{{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }}</p>
+{% endif %}

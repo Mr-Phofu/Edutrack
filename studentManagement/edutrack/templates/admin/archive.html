@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Data archive{% endblock %}
+{% block page_title %}Data archive{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Archive and restore</h2>
+      <p class="card-subtitle small mb-0">Archived records stay in the database and are hidden from default lists</p>
+    </div>
+    <div class="card-body d-grid gap-3">
+      <form method="get" class="row g-2 align-items-end" id="filter-form">
+        <div class="col-12 col-md-3">
+          <label class="form-label" for="flt-entity">Look at</label>
+          <select class="form-select" id="flt-entity" name="entity">
+            <option value="user"{% if entity == "user" %} selected{% endif %}>Users</option>
+            <option value="course"{% if entity == "course" %} selected{% endif %}>Courses</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="form-label" for="flt-archived">Show</label>
+          <select class="form-select" id="flt-archived" name="archived">
+            <option value="only"{% if show == "only" %} selected{% endif %}>Archived only</option>
+            <option value="live"{% if show == "live" %} selected{% endif %}>Live only</option>
+            <option value="include"{% if show == "include" %} selected{% endif %}>All records</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label" for="flt-q">Search</label>
+          <input class="form-control" id="flt-q" type="search" name="q" value="{{ search_text }}" placeholder="ID, name or course code">
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-2">
+          <button class="btn btn-primary" type="submit">Filter</button>
+        </div>
+      </form>
+
+      {% if not rows %}
+      <div class="alert alert-info mb-0">No matching records.</div>
+      {% elif entity == "course" %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead><tr><th>Course</th><th>Name</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td class="font-monospace">{{ row.course.course_code }}</td>
+              <td>{{ row.course.course_name|default:"—" }}</td>
+              <td>
+                {% if row.course.is_archived %}
+                <span class="badge badge-muted">Archived</span>
+                {% else %}
+                <span class="badge status-grade">Live</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <form method="post" action="{% url 'admin_archive_course' row.course.course_code %}" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="archive" value="{% if row.course.is_archived %}0{% else %}1{% endif %}">
+                  <button class="btn btn-outline-secondary btn-sm" type="submit">{% if row.course.is_archived %}Restore{% else %}Archive{% endif %}</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead><tr><th>User ID</th><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td class="font-monospace">{{ row.user.username }}</td>
+              <td>{{ row.user.get_full_name|default:"—" }}</td>
+              <td>{{ row.user.get_role_display|default:"—" }}</td>
+              <td>
+                {% if row.user.is_archived %}
+                <span class="badge badge-muted">Archived</span>
+                {% else %}
+                <span class="badge status-grade">Live</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                {% if row.is_self %}
+                <span class="badge badge-muted">You</span>
+                {% else %}
+                <form method="post" action="{% url 'admin_archive_user' row.user.username %}" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="archive" value="{% if row.user.is_archived %}0{% else %}1{% endif %}">
+                  <button class="btn btn-outline-secondary btn-sm" type="submit"{% if not row.user.is_archived and row.is_last_admin %} disabled title="The last active admin cannot be archived"{% endif %}>{% if row.user.is_archived %}Restore{% else %}Archive{% endif %}</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+      {% if rows %}{% include "components/_pagination.html" %}{% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

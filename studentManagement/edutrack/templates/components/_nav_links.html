@@ -1,0 +1,32 @@
+{% with current=request.resolver_match.url_name %}
+{% if shell_user.role == "student" %}
+<a class="sidebar-link {% if current == 'student_dashboard' %}active{% endif %}" href="{% url 'student_dashboard' %}" title="Dashboard"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Dashboard</span></a>
+<a class="sidebar-link {% if current == 'student_marks' %}active{% endif %}" href="{% url 'student_marks' %}" title="My Grades"><i class="bi bi-award" aria-hidden="true"></i><span>My Grades</span></a>
+<a class="sidebar-link {% if current == 'student_attendance' %}active{% endif %}" href="{% url 'student_attendance' %}" title="Attendance"><i class="bi bi-calendar-check" aria-hidden="true"></i><span>Attendance</span></a>
+<a class="sidebar-link {% if current == 'student_report' %}active{% endif %}" href="{% url 'student_report' %}" title="Academic Report"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><span>Academic Report</span></a>
+<a class="sidebar-link {% if current == 'student_transcript' %}active{% endif %}" href="{% url 'student_transcript' %}" title="Transcript"><i class="bi bi-file-earmark-ruled" aria-hidden="true"></i><span>Transcript</span></a>
+<a class="sidebar-link {% if current == 'student_module_registration' %}active{% endif %}" href="{% url 'student_module_registration' %}" title="Module Registration"><i class="bi bi-journal-plus" aria-hidden="true"></i><span>Module Registration</span></a>
+<a class="sidebar-link {% if current == 'student_profile' %}active{% endif %}" href="{% url 'student_profile' %}" title="My Profile"><i class="bi bi-person" aria-hidden="true"></i><span>My Profile</span></a>
+<a class="sidebar-link {% if current == 'student_conduct_record' %}active{% endif %}" href="{% url 'student_conduct_record' %}" title="My Conduct"><i class="bi bi-shield-check" aria-hidden="true"></i><span>My Conduct</span></a>
+{% elif shell_user.role == "lecturer" %}
+<a class="sidebar-link {% if current == 'lecturer_roster' %}active{% endif %}" href="{% url 'lecturer_roster' %}" title="Class Roster"><i class="bi bi-people" aria-hidden="true"></i><span>Class Roster</span></a>
+<a class="sidebar-link {% if current == 'lecturer_search' %}active{% endif %}" href="{% url 'lecturer_search' %}" title="Search"><i class="bi bi-search" aria-hidden="true"></i><span>Search</span></a>
+<a class="sidebar-link {% if current == 'lecturer_analytics' %}active{% endif %}" href="{% url 'lecturer_analytics' %}" title="Analytics"><i class="bi bi-graph-up" aria-hidden="true"></i><span>Analytics</span></a>
+<a class="sidebar-link {% if current == 'lecturer_assessment_create' %}active{% endif %}" href="{% url 'lecturer_assessment_create' %}" title="Assessments"><i class="bi bi-journal-text" aria-hidden="true"></i><span>Assessments</span></a>
+<a class="sidebar-link {% if current == 'lecturer_publish_marks' %}active{% endif %}" href="{% url 'lecturer_publish_marks' %}" title="Publish Marks"><i class="bi bi-send-check" aria-hidden="true"></i><span>Publish Marks</span></a>
+<a class="sidebar-link {% if current == 'lecturer_mark_entry' %}active{% endif %}" href="{% url 'lecturer_mark_entry' %}" title="Mark Entry"><i class="bi bi-award" aria-hidden="true"></i><span>Mark Entry</span></a>
+<a class="sidebar-link {% if current == 'lecturer_conduct' %}active{% endif %}" href="{% url 'lecturer_conduct' %}" title="Conduct"><i class="bi bi-shield-check" aria-hidden="true"></i><span>Conduct</span></a>
+{% elif shell_user.role == "admin" %}
+<a class="sidebar-link {% if current == 'admin_dashboard' %}active{% endif %}" href="{% url 'admin_dashboard' %}" title="Dashboard"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Dashboard</span></a>
+<a class="sidebar-link {% if current == 'course_list' or current == 'admin_create_course' %}active{% endif %}" href="{% url 'course_list' %}" title="Academics"><i class="bi bi-mortarboard" aria-hidden="true"></i><span>Academics</span></a>
+<a class="sidebar-link {% if current == 'admin_allocate_course' %}active{% endif %}" href="{% url 'admin_allocate_course' %}" title="Allocate Course"><i class="bi bi-diagram-3" aria-hidden="true"></i><span>Allocate Course</span></a>
+<a class="sidebar-link {% if current == 'admin_search' %}active{% endif %}" href="{% url 'admin_search' %}" title="Search"><i class="bi bi-search" aria-hidden="true"></i><span>Search</span></a>
+<a class="sidebar-link {% if current == 'admin_audit_log' %}active{% endif %}" href="{% url 'admin_audit_log' %}" title="Audit log"><i class="bi bi-journal-text" aria-hidden="true"></i><span>Audit log</span></a>
+<a class="sidebar-link {% if current == 'admin_archive' %}active{% endif %}" href="{% url 'admin_archive' %}" title="Archive"><i class="bi bi-archive" aria-hidden="true"></i><span>Archive</span></a>
+<a class="sidebar-link {% if current == 'admin_reports' %}active{% endif %}" href="{% url 'admin_reports' %}" title="Reports"><i class="bi bi-bar-chart" aria-hidden="true"></i><span>Reports</span></a>
+<a class="sidebar-link {% if current == 'admin_conduct_history' %}active{% endif %}" href="{% url 'admin_conduct_history' %}" title="Conduct"><i class="bi bi-shield-check" aria-hidden="true"></i><span>Conduct</span></a>
+<a class="sidebar-link {% if current == 'admin_export_csv' %}active{% endif %}" href="{% url 'admin_export_csv' %}" title="Export CSV"><i class="bi bi-filetype-csv" aria-hidden="true"></i><span>Export CSV</span></a>
+<a class="sidebar-link {% if current == 'admin_user_list' or current == 'admin_edit_user' %}active{% endif %}" href="{% url 'admin_user_list' %}" title="Users"><i class="bi bi-people" aria-hidden="true"></i><span>Users</span></a>
+<a class="sidebar-link {% if current == 'admin_create_user' %}active{% endif %}" href="{% url 'admin_create_user' %}" title="Create User"><i class="bi bi-person-plus" aria-hidden="true"></i><span>Create User</span></a>
+{% endif %}
+{% endwith %}

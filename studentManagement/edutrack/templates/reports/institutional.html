@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Institutional report{% endblock %}
+{% block page_title %}Institutional report{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <div class="d-flex justify-content-end" data-html2canvas-ignore>
+    <button class="btn btn-primary" type="button" id="export-pdf-button">
+      <i class="bi bi-download me-2"></i>Export to PDF
+    </button>
+  </div>
+
+  <form method="get" class="row g-2 align-items-end mb-3" id="filter-form" data-html2canvas-ignore>
+    <div class="col-12 col-md-4">
+      <label class="form-label" for="flt-department">Department</label>
+      <select class="form-select" id="flt-department" name="department">
+        <option value="">All</option>
+        {% for value, label in departments %}
+        <option value="{{ value }}"{% if department == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-4">
+      <label class="form-label" for="flt-course">Course</label>
+      <select class="form-select" id="flt-course" name="course">
+        <option value="">All</option>
+        {% for course in courses %}
+        <option value="{{ course.course_code }}"{% if selected_course and selected_course.course_code == course.course_code %} selected{% endif %}>{{ course.course_code }} - {{ course.course_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-4 d-flex gap-2">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-2"></i>Apply filters</button>
+      <a class="btn btn-outline-secondary" href="{% url 'admin_reports' %}">Reset</a>
+    </div>
+  </form>
+
+  <div id="report-container" class="section-gap">
+    <section class="card welcome-panel">
+      <div class="card-body">
+        <h2 class="h4 mb-1">Institutional report</h2>
+        <p class="small text-muted mb-0">Generated {{ generated_on|date:"j F Y" }} &middot; Distinctions from {{ distinction_min }}% &middot; At-risk: below {{ at_risk_mark }}% or below {{ at_risk_attendance }}% attendance</p>
+      </div>
+    </section>
+
+    <section class="row g-3">
+      <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Students enrolled</p><strong class="display-value">{{ report.enrolled_total }}</strong></div></article></div>
+      <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Average final mark</p><strong class="display-value">{% if report.overall_average is not None %}{{ report.overall_average }}%{% else %}&ndash;{% endif %}</strong></div></article></div>
+      <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Pass rate</p><strong class="display-value">{% if report.overall_pass_rate is not None %}{{ report.overall_pass_rate }}%{% else %}&ndash;{% endif %}</strong></div></article></div>
+      <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Average attendance</p><strong class="display-value">{% if report.overall_attendance is not None %}{{ report.overall_attendance }}%{% else %}&ndash;{% endif %}</strong></div></article></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Course averages</h2>
+        <p class="card-subtitle small mb-0">Mean final mark per course</p>
+      </div>
+      <div class="card-body">
+        {% if not rows %}
+        <div class="alert alert-info mb-0">No courses found.</div>
+        {% else %}
+        <div class="chart-wrap"><canvas id="averageChart" aria-label="Bar chart of course averages" role="img"></canvas></div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Achievement level distribution</h2>
+      </div>
+      <div class="card-body">
+        {% if not rows %}
+        <div class="alert alert-info mb-0">No courses found.</div>
+        {% else %}
+        <div class="chart-wrap"><canvas id="levelChart" aria-label="Achievement level distribution" role="img"></canvas></div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Per-course results</h2>
+      </div>
+      <div class="card-body">
+        {% if not rows %}
+        <div class="alert alert-info mb-0">No courses found.</div>
+        {% else %}
+        <div class="table-responsive">
+          <table class="table" id="course-report-table">
+            <thead><tr><th>Course</th><th>Enrolled</th><th>Average mark</th><th>Pass rate</th><th>Distinctions</th><th>Attendance</th></tr></thead>
+            <tbody>
+              {% for row in rows %}
+              <tr>
+                <td><div class="fw-medium">{{ row.course_name|default:row.course_code }}</div><span class="badge text-bg-light border">{{ row.course_code }}</span></td>
+                <td>{{ row.enrolled }}</td>
+                <td>{% if row.average is not None %}{{ row.average }}%{% else %}<span class="text-muted">No marks yet</span>{% endif %}</td>
+                <td>{% if row.pass_rate is not None %}{{ row.pass_rate }}%{% else %}&ndash;{% endif %}</td>
+                <td>{{ row.distinctions }}</td>
+                <td>{% if row.attendance_average is not None %}{{ row.attendance_average }}%{% else %}<span class="text-muted">No sessions yet</span>{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">At-risk students</h2>
+        <p class="card-subtitle small mb-0">Below {{ at_risk_mark }}% average or below {{ at_risk_attendance }}% attendance</p>
+      </div>
+      <div class="card-body">
+        {% if not at_risk %}
+        <div class="alert alert-info mb-0">No at-risk students found.</div>
+        {% else %}
+        <div class="table-responsive">
+          <table class="table" id="at-risk-table">
+            <thead><tr><th>Student</th><th>Course</th><th>Mark</th><th>Attendance</th><th>Reason</th></tr></thead>
+            <tbody>
+              {% for row in at_risk %}
+              <tr>
+                <td><div class="fw-medium">{{ row.name }}</div><span class="small font-monospace text-muted">{{ row.student_number }}</span></td>
+                <td><span class="badge text-bg-light border">{{ row.course_code }}</span></td>
+                <td>{% if row.final_mark is not None %}{{ row.final_mark }}%{% else %}&ndash;{% endif %}</td>
+                <td>{% if row.attendance is not None %}{{ row.attendance }}%{% else %}&ndash;{% endif %}</td>
+                <td class="small">{{ row.reasons|join:", " }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Achievement levels</h2></div>
+      <div class="card-body d-flex flex-wrap gap-2">
+        {% for level, band in level_legend %}
+        <span class="badge badge-muted">Level {{ level }}: {{ band }}%</span>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="{% static 'js/pdf-export.js' %}"></script>
+<script>
+  var chartLabels = {{ chart_labels_json|safe }};
+  var chartAverages = {{ chart_averages_json|safe }};
+  var chartLevels = {{ chart_levels_json|safe }};
+  var chartLevelLabels = {{ chart_level_labels_json|safe }};
+
+  document.addEventListener("DOMContentLoaded", function () {
+    if (typeof Chart !== "undefined") {
+      var avgCanvas = document.getElementById("averageChart");
+      if (avgCanvas) {
+        new Chart(avgCanvas, {
+          type: "bar",
+          data: { labels: chartLabels, datasets: [{ label: "Average mark (%)", data: chartAverages, backgroundColor: "#030213", borderRadius: 6 }] },
+          options: { animation: false, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100 } } },
+        });
+      }
+      var levelCanvas = document.getElementById("levelChart");
+      if (levelCanvas) {
+        new Chart(levelCanvas, {
+          type: "bar",
+          data: { labels: chartLevelLabels, datasets: [{ label: "Students", data: chartLevels, backgroundColor: "#030213", borderRadius: 6 }] },
+          options: { animation: false, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } },
+        });
+      }
+    }
+    var exportButton = document.getElementById("export-pdf-button");
+    if (exportButton) {
+      exportButton.addEventListener("click", function () {
+        exportPdf("report-container", "institutional-report.pdf");
+      });
+    }
+  });
+</script>
+{% endblock %}

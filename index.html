@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EduTrack documentation | demo logins and feature list</title>
+  <meta name="description" content="Standalone documentation for the finished EduTrack Django app. Not part of the running site. Demo User IDs, passwords, and SDD feature coverage." />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous" />
+  <style>
+    :root {
+      --color-primary: #030213;
+      --color-background: #f5f7fb;
+      --color-foreground: #111827;
+      --color-muted: #717182;
+      --color-card: rgba(255, 255, 255, 0.72);
+      --color-border: rgba(255, 255, 255, 0.55);
+      --radius-card: 0.9rem;
+    }
+    html { font-size: 16px; }
+    body {
+      margin: 0;
+      color: var(--color-foreground);
+      font-family: Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background:
+        radial-gradient(1100px 520px at 8% -8%, rgba(37, 99, 235, 0.14), transparent 55%),
+        radial-gradient(900px 480px at 108% 0%, rgba(3, 2, 19, 0.10), transparent 50%),
+        var(--color-background);
+    }
+    .docs-wrap { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1rem 4rem; }
+    .glass {
+      background: var(--color-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-card);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 0.7rem;
+      background: var(--color-primary);
+      color: #fff;
+      font-weight: 700;
+    }
+    .eyebrow {
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--color-muted);
+    }
+    .warn-banner {
+      background: rgba(254, 243, 199, 0.82);
+      border: 1px solid rgba(146, 64, 14, 0.18);
+      color: #92400e;
+    }
+    .btn-primary {
+      --bs-btn-bg: #030213;
+      --bs-btn-border-color: #030213;
+      --bs-btn-hover-bg: #17162a;
+      --bs-btn-hover-border-color: #17162a;
+      --bs-btn-active-bg: #17162a;
+      --bs-btn-active-border-color: #17162a;
+    }
+    .btn-outline-secondary {
+      --bs-btn-color: #111827;
+      --bs-btn-border-color: rgba(0, 0, 0, 0.12);
+      --bs-btn-hover-color: #111827;
+      --bs-btn-hover-bg: #e9ebef;
+      --bs-btn-hover-border-color: rgba(0, 0, 0, 0.12);
+    }
+    code, kbd, .mono {
+      font-family: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+      font-size: 0.9em;
+    }
+    pre.cmd {
+      background: #030213;
+      color: #f8fafc;
+      border-radius: 0.7rem;
+      padding: 1rem 1.1rem;
+      margin: 0;
+      font-size: 0.88rem;
+      overflow-x: auto;
+    }
+    .badge-done {
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 600;
+    }
+    .badge-gap {
+      background: #fef3c7;
+      color: #92400e;
+      font-weight: 600;
+    }
+    .table thead th {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--color-muted);
+      font-weight: 700;
+      border-bottom-color: rgba(0, 0, 0, 0.08);
+    }
+    .table td, .table th { vertical-align: middle; }
+    .table-hover > tbody > tr:hover { background: rgba(255, 255, 255, 0.55); }
+    a { text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .kpi-label { font-size: 0.8rem; color: var(--color-muted); margin-bottom: 0.2rem; }
+    .kpi-value { font-size: 1.75rem; font-weight: 700; line-height: 1.1; }
+    footer { color: var(--color-muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="docs-wrap">
+    <div class="warn-banner glass p-3 p-md-4 mb-4" role="alert">
+      <div class="d-flex gap-3 align-items-start">
+        <i class="bi bi-exclamation-triangle-fill fs-4" aria-hidden="true"></i>
+        <div>
+          <strong>This is documentation, not the Django site.</strong>
+          It is a standalone HTML file. It is <em>not</em> part of the running EduTrack app, is not in <code>edutrack/templates</code>, and is not wired as a Django URL.
+          Open it with VS Code Live Server or by double-clicking the file.
+          To use EduTrack itself, run <code>python manage.py runserver</code> from the <code>studentManagement</code> folder, then sign in at
+          <a href="http://127.0.0.1:8000/login/">http://127.0.0.1:8000/login/</a>.
+        </div>
+      </div>
+    </div>
+
+    <header class="glass p-4 p-md-5 mb-4">
+      <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+        <div>
+          <p class="eyebrow mb-2">Finished local copy · EduTrack</p>
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <span class="brand-mark" aria-hidden="true">E</span>
+            <h1 class="h3 mb-0">Documentation index</h1>
+          </div>
+          <p class="text-muted mb-0">SDD features FR01–FR16, extras, and demo User IDs. Status from Feature Tracker: <strong>23 Done</strong> / 0 Partial / 0 Not started. Database: SQLite.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-self-md-start">
+          <a class="btn btn-primary" href="http://127.0.0.1:8000/login/"><i class="bi bi-box-arrow-in-right me-2"></i>Django login</a>
+          <a class="btn btn-outline-secondary" href="../Feature%20Tracker/index.html"><i class="bi bi-grid-1x2 me-2"></i>Feature Tracker hub</a>
+          <a class="btn btn-outline-secondary" href="../Feature%20Tracker/STATUS.md">STATUS.md</a>
+        </div>
+      </div>
+    </header>
+
+    <section class="row g-3 mb-4" aria-label="Summary">
+      <div class="col-6 col-lg-3">
+        <article class="glass p-3 h-100">
+          <p class="kpi-label">SDD features</p>
+          <div class="kpi-value">FR01–16</div>
+        </article>
+      </div>
+      <div class="col-6 col-lg-3">
+        <article class="glass p-3 h-100">
+          <p class="kpi-label">Extras</p>
+          <div class="kpi-value">8</div>
+        </article>
+      </div>
+      <div class="col-6 col-lg-3">
+        <article class="glass p-3 h-100">
+          <p class="kpi-label">Status</p>
+          <div class="kpi-value">23 Done</div>
+        </article>
+      </div>
+      <div class="col-6 col-lg-3">
+        <article class="glass p-3 h-100">
+          <p class="kpi-label">Demo password</p>
+          <div class="kpi-value" style="font-size:1.15rem;"><code>Password123!</code></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="glass p-4 p-md-5 mb-4" id="run">
+      <h2 class="h5 mb-3"><i class="bi bi-terminal me-2"></i>How to run the Django app</h2>
+      <p class="text-muted">From this finished folder, the project lives in <code>studentManagement</code>. Landing page is <code>http://127.0.0.1:8000/</code>. Sign-in is <code>/login/</code>.</p>
+      <pre class="cmd"><code>cd studentManagement
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver</code></pre>
+      <p class="small text-muted mt-3 mb-0">Then open <a href="http://127.0.0.1:8000/login/">http://127.0.0.1:8000/login/</a>. Optional bulk data: <code>python manage.py seed_bulk</code> (password <code>BulkSeed#2026</code>). Re-seed demo accounts with <code>python manage.py seed_demo --reset</code>.</p>
+    </section>
+
+    <section class="glass p-4 p-md-5 mb-4" id="demo">
+      <h2 class="h5 mb-3"><i class="bi bi-person-badge me-2"></i>Demo accounts</h2>
+      <p class="text-muted">Created by <code>python manage.py seed_demo</code>. The User ID is the username. All three share the project default password.</p>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-3">
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>User ID</th>
+              <th>Password</th>
+              <th>Email</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge text-bg-dark">Admin</span></td>
+              <td><code>20010001</code></td>
+              <td><code>Password123!</code></td>
+              <td><code>admin@edutrack.ac.za</code></td>
+            </tr>
+            <tr>
+              <td><span class="badge text-bg-secondary">Lecturer</span></td>
+              <td><code>30010002</code></td>
+              <td><code>Password123!</code></td>
+              <td><code>lecturer@edutrack.ac.za</code></td>
+            </tr>
+            <tr>
+              <td><span class="badge text-bg-light border">Student</span></td>
+              <td><code>42104938</code></td>
+              <td><code>Password123!</code></td>
+              <td><code>42104938@edutrack.ac.za</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="alert alert-info mb-0" role="note">
+        <strong>Forced password change.</strong>
+        Demo accounts still use the default password, so the first sign-in redirects to
+        <code>/password/change/</code> until you choose a <em>different</em> password (Django validators apply; it cannot stay <code>Password123!</code>).
+        After that, use the new password. Run <code>seed_demo</code> again if you need the default back.
+      </div>
+    </section>
+
+    <section class="glass p-4 p-md-5 mb-4" id="bulk">
+      <h2 class="h5 mb-3"><i class="bi bi-people me-2"></i>Optional bulk seed</h2>
+      <p class="mb-2">For search / performance checks: <code>python manage.py seed_bulk</code>. Password for every generated account is <code>BulkSeed#2026</code> — it is <em>not</em> the default, so those accounts skip the forced password change.</p>
+      <ul class="mb-0">
+        <li>Students: <code>48000000</code>–<code>48000499</code> (500 accounts)</li>
+        <li>Lecturers: <code>38000000</code>–<code>38000009</code> (10 accounts)</li>
+        <li>Courses: <code>BLK101</code>–<code>BLK120</code></li>
+        <li>Remove only bulk rows: <code>python manage.py seed_bulk --clear</code></li>
+      </ul>
+    </section>
+
+    <section class="glass p-4 p-md-5 mb-4" id="features">
+      <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+        <h2 class="h5 mb-0"><i class="bi bi-list-check me-2"></i>SDD features and extras</h2>
+        <span class="small text-muted">Status from Feature Tracker <code>STATUS.md</code></span>
+      </div>
+      <p class="small text-muted">Tracker folder links work when this page sits next to the <code>Feature Tracker</code> folder (workspace / Live Server). They 404 if you opened a zip that contains only this finished app folder.</p>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-4">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>What it is</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR01-login-signout/">FR01</a></td>
+              <td>Sign in with an 8-digit User ID and password; sign out with confirmation.</td>
+              <td>All</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR01-login-signout/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR02-role-based-access/">FR02</a></td>
+              <td>Admin, Lecturer and Student roles with separate dashboards and access guards.</td>
+              <td>All</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR02-role-based-access/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td>FR03</td>
+              <td>Listed under User in SDD s4.2, but missing from the s7 matrix — no feature folder.</td>
+              <td>—</td>
+              <td><span class="badge badge-gap">Not in matrix</span></td>
+              <td>Confirm against the SRS</td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR04-admin-user-accounts/">FR04</a></td>
+              <td>Admin creates, edits, deactivates and deletes user accounts.</td>
+              <td>Admin</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR04-admin-user-accounts/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR05-audit-log/">FR05</a></td>
+              <td>Append-only audit log of sign-ins, account changes, marks and courses.</td>
+              <td>Admin</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR05-audit-log/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR06-add-domain-records/">FR06</a></td>
+              <td>Admin adds student (Create User) and course domain records.</td>
+              <td>Admin</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR06-add-domain-records/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR07-edit-domain-records/">FR07</a></td>
+              <td>Lecturers enter marks; admins edit student profiles and courses.</td>
+              <td>Lecturer / Admin</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR07-edit-domain-records/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR08-delete-with-confirmation/">FR08</a></td>
+              <td>Delete courses, students and assessments with confirmation.</td>
+              <td>Admin / Lecturer</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR08-delete-with-confirmation/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR09-search-with-filters/">FR09</a></td>
+              <td>Filtered search on the lecturer roster and admin system-wide search.</td>
+              <td>Lecturer / Admin</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR09-search-with-filters/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR10-student-marks-transcripts/">FR10</a></td>
+              <td>Student views assessment marks and a printable academic transcript.</td>
+              <td>Student</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR10-student-marks-transcripts/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR11-data-retention-archiving/">FR11</a></td>
+              <td>Archive and restore users and courses (3–5 year retention).</td>
+              <td>Admin</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR11-data-retention-archiving/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR12-summary-reports/">FR12</a></td>
+              <td>Student academic report and admin institutional summary.</td>
+              <td>Student / Admin</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR12-summary-reports/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR13-csv-export/">FR13</a></td>
+              <td>CSV export of marksheets, users, enrolments, attendance and marks.</td>
+              <td>Lecturer / Admin</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR13-csv-export/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR14-pdf-export/">FR14</a></td>
+              <td>Browser PDF export of reports (html2pdf.js, not ReportLab).</td>
+              <td>Student / Admin</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR14-pdf-export/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR15-attendance-performance-analytics/">FR15</a></td>
+              <td>Attendance and performance charts for student, lecturer and admin.</td>
+              <td>All</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR15-attendance-performance-analytics/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/FR16-export-disciplinary-history/">FR16</a></td>
+              <td>View and export disciplinary / conduct history.</td>
+              <td>Admin / Lecturer / Student</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/FR16-export-disciplinary-history/README.md">Folder</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="h6 mb-3">Extras (built, no SDD FR number)</h3>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>What it is</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a href="../Feature%20Tracker/EXTRA-course-catalog/">EXTRA</a></td>
+              <td>Course catalog and Add Course on Academics.</td>
+              <td>Admin</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/EXTRA-course-catalog/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/EXTRA-course-allocation/">EXTRA</a></td>
+              <td>Allocate a course (assign lecturer / enrol student).</td>
+              <td>Admin</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/EXTRA-course-allocation/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/EXTRA-module-registration/">EXTRA</a></td>
+              <td>Module registration — student enrol or drop.</td>
+              <td>Student</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/EXTRA-module-registration/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/EXTRA-attendance-register/">EXTRA</a></td>
+              <td>Lecturer attendance register for a class date.</td>
+              <td>Lecturer</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/EXTRA-attendance-register/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/EXTRA-conduct-log/">EXTRA</a></td>
+              <td>Conduct log (merits and demerits).</td>
+              <td>Lecturer</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/EXTRA-conduct-log/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/EXTRA-forced-password-change/">EXTRA</a></td>
+              <td>Forced password change on first sign-in.</td>
+              <td>All</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/EXTRA-forced-password-change/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/EXTRA-password-reset/">EXTRA</a></td>
+              <td>Forgot password / password reset.</td>
+              <td>All (public)</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/EXTRA-password-reset/README.md">Folder</a></td>
+            </tr>
+            <tr>
+              <td><a href="../Feature%20Tracker/EXTRA-publish-marks/">EXTRA</a></td>
+              <td>Publish (or unpublish) marks so students can see them.</td>
+              <td>Lecturer</td>
+              <td><span class="badge badge-done">Done</span></td>
+              <td><a href="../Feature%20Tracker/EXTRA-publish-marks/README.md">Folder</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="px-1">
+      <p class="mb-1">EduTrack local backup folder. This page is static HTML for Live Server / double-click only.</p>
+      <p class="mb-0">Do not copy the finished app into <code>SWE_G4</code> or treat this file as a Django template.</p>
+    </footer>
+  </div>
+</body>
+</html>

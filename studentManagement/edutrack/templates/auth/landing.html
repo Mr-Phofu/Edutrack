@@ -1,0 +1,365 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduTrack | Landing Page</title>
+    <meta name="description" content="EduTrack school management platform.">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
+    <link rel="stylesheet" href="{% static 'css/landing.css' %}">
+</head>
+<body>
+
+    <div class="eyebrow-bar">
+        <div class="container eyebrow-bar__inner">
+
+            <a class="eyebrow-bar__email" href="mailto:edutrack@support.gmail">
+                <i class="bi bi-envelope" aria-hidden="true"></i>
+                <span class="eyebrow-bar__email-text">edutrack@support.gmail</span>
+            </a>
+
+            <span class="status-pill">
+                <span class="status-pill__dot" aria-hidden="true"></span>
+                <span class="status-pill__text">System Online</span>
+            </span>
+
+        </div>
+    </div>
+
+    <header class="top-header border-bottom">
+        <div class="topbar-container page-content px-3 px-lg-4 gap-3">
+            <div class="d-flex align-items-center gap-3 min-width-0">
+                <a class="brand-link" href="{% url 'home' %}" aria-label="EduTrack home">
+                    <span class="brand-mark" aria-hidden="true">E</span>
+                    <span class="brand-wordmark">EduTrack</span>
+                </a>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <a class="btn btn-primary topbar-cta" href="{% url 'login' %}">Login</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="container">
+                <div class="row g-5 align-items-center">
+                    <div class="col-12 col-lg-6">
+                        <span class="hero-eyebrow">
+                            <i class="bi bi-mortarboard" aria-hidden="true"></i>
+                            Student Information System
+                        </span>
+
+                        <h1 class="hero-title">Every school process, in one place.</h1>
+
+                        <p class="hero-lead">
+                            Admissions, academics, attendance, staff and reporting.
+                            Built for schools that have outgrown spreadsheets. Give staff a
+                            single source of truth and give students results they can
+                            actually see.
+                        </p>
+
+                        <div class="d-flex flex-wrap gap-3">
+                            <a class="btn btn-primary btn-lg" href="{% url 'login' %}">Login</a>
+                            <a class="btn btn-outline-secondary btn-lg" href="#features">
+                                <i class="bi bi-play-circle me-2" aria-hidden="true"></i>See how it works
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-lg-6">
+                        <div class="hero-media">
+                            <i class="bi bi-image" aria-hidden="true"></i>
+                            <p class="hero-media-title">Illustration goes here</p>
+                            <p class="hero-media-hint">
+                                No landing image in this project yet. Grey frame only, not a stock photo.
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Filler uni names for the carousel. Not real partners. -->
+        <section class="sponsor-strip">
+            <div class="container">
+                <p class="sponsor-label text-center">Trusted by leading institutions across South Africa</p>
+
+                <div id="sponsorCarousel" class="carousel slide sponsor-carousel" data-bs-ride="carousel"
+                    data-bs-interval="3800" data-bs-pause="false" aria-label="Partner institutions">
+
+                    <div class="carousel-indicators">
+                        <button type="button" data-bs-target="#sponsorCarousel" data-bs-slide-to="0" class="active"
+                            aria-current="true" aria-label="Institutions 1 to 4"></button>
+                        <button type="button" data-bs-target="#sponsorCarousel" data-bs-slide-to="1"
+                            aria-label="Institutions 5 to 8"></button>
+                        <button type="button" data-bs-target="#sponsorCarousel" data-bs-slide-to="2"
+                            aria-label="Institutions 9 to 12"></button>
+                        <button type="button" data-bs-target="#sponsorCarousel" data-bs-slide-to="3"
+                            aria-label="Institutions 13 to 16"></button>
+                        <button type="button" data-bs-target="#sponsorCarousel" data-bs-slide-to="4"
+                            aria-label="Institutions 17 to 20"></button>
+                    </div>
+
+                    <div class="carousel-inner">
+
+                        <!-- SLIDE 1 : universities -->
+                        <div class="carousel-item active">
+                            <div class="row row-cols-2 row-cols-md-4 g-3">
+                                <div class="col">
+                                    <div class="sponsor-logo">University of Cape Town</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">University of Johannesburg</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">Stellenbosch University</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">University of Pretoria</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SLIDE 2 : universities -->
+                        <div class="carousel-item">
+                            <div class="row row-cols-2 row-cols-md-4 g-3">
+                                <div class="col">
+                                    <div class="sponsor-logo">University of the Witwatersrand</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">University of KwaZulu-Natal</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">North-West University</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">University of the Western Cape</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SLIDE 3 : universities -->
+                        <div class="carousel-item">
+                            <div class="row row-cols-2 row-cols-md-4 g-3">
+                                <div class="col">
+                                    <div class="sponsor-logo">University of the Free State</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">Rhodes University</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">University of Fort Hare</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">Walter Sisulu University</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SLIDE 4 : universities -->
+                        <div class="carousel-item">
+                            <div class="row row-cols-2 row-cols-md-4 g-3">
+                                <div class="col">
+                                    <div class="sponsor-logo">University of Limpopo</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">University of Mpumalanga</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">University of Venda</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">Sol Plaatje University</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SLIDE 5 : TVET colleges -->
+                        <div class="carousel-item">
+                            <div class="row row-cols-2 row-cols-md-4 g-3">
+                                <div class="col">
+                                    <div class="sponsor-logo">Tshwane University of Technology</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">Durban University of Technology</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">Cape Peninsula University of Technology</div>
+                                </div>
+                                <div class="col">
+                                    <div class="sponsor-logo">Central University of Technology</div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <section id="features" class="py-5" aria-label="Platform statistics">
+            <div class="container">
+                <div class="row g-3">
+
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <article class="card kpi-card h-100">
+                            <div class="card-body">
+                                <p class="small text-muted">Total Students</p>
+                                <div class="d-flex justify-content-between align-items-end">
+                                    <strong class="display-value">2,845</strong>
+                                    <span class="kpi-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+                                </div>
+                                <p class="kpi-trend kpi-trend--up mb-0">
+                                    <i class="bi bi-arrow-up-short" aria-hidden="true"></i>Across all campuses
+                                </p>
+                            </div>
+                        </article>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <article class="card kpi-card h-100">
+                            <div class="card-body">
+                                <p class="small text-muted">Total Staff</p>
+                                <div class="d-flex justify-content-between align-items-end">
+                                    <strong class="display-value">185</strong>
+                                    <span class="kpi-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
+                                </div>
+                                <p class="kpi-trend mb-0">Teachers &amp; administration</p>
+                            </div>
+                        </article>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <article class="card kpi-card h-100">
+                            <div class="card-body">
+                                <p class="small text-muted">Active Admissions</p>
+                                <div class="d-flex justify-content-between align-items-end">
+                                    <strong class="display-value">127</strong>
+                                    <span class="kpi-icon"><i class="bi bi-person-plus" aria-hidden="true"></i></span>
+                                </div>
+                                <p class="kpi-trend mb-0">Applications in progress</p>
+                            </div>
+                        </article>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <article class="card kpi-card h-100">
+                            <div class="card-body">
+                                <p class="small text-muted">Attendance Rate</p>
+                                <div class="d-flex justify-content-between align-items-end">
+                                    <strong class="display-value">87%</strong>
+                                    <span class="kpi-icon"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span>
+                                </div>
+                                <div class="progress" role="progressbar" aria-label="Attendance rate"
+                                    aria-valuenow="87" aria-valuemin="0" aria-valuemax="100">
+                                    <div class="progress-bar" style="width: 87%"></div>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <section class="closing">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-12 col-lg-8 text-center">
+
+                    <h2 class="closing-title">One system for the whole school.</h2>
+
+                    <p class="closing-text">
+                        EduTrack replaces the spreadsheets, paper registers and
+                        disconnected databases that slow a school down. Admissions,
+                        academics, attendance, staff records and reporting all live in
+                        one place, so the people running the school spend less time
+                        chasing data, and more time teaching.
+                    </p>
+
+                    <div class="d-flex flex-wrap justify-content-center gap-3 mt-4">
+                        <a class="btn btn-primary btn-lg" href="{% url 'login' %}">Login</a>
+                        <a class="btn btn-outline-secondary btn-lg" href="mailto:edutrack@support.gmail">
+                            <i class="bi bi-envelope me-2" aria-hidden="true"></i>Talk to our team
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="row g-4 g-lg-5">
+
+                <!-- Brand + one-line description -->
+                <div class="col-12 col-lg-4">
+                    <a class="brand-link" href="{% url 'home' %}" aria-label="EduTrack home">
+                        <span class="brand-mark" aria-hidden="true">E</span>
+                        <span class="brand-wordmark">EduTrack</span>
+                    </a>
+                    <p class="mt-3 mb-0" style="font-size: 0.875rem; max-width: 22rem;">
+                        The student information system for schools that have outgrown
+                        spreadsheets. Admissions, academics and reporting in one place.
+                    </p>
+                </div>
+
+                <!-- Product -->
+                <div class="col-6 col-md-4 col-lg-2 offset-lg-1">
+                    <p class="footer-heading">Product</p>
+                    <ul class="list-unstyled d-grid gap-1 mb-0">
+                        <li><a class="footer-link" href="#features">Features</a></li>
+                        <li><a class="footer-link" href="#">Modules</a></li>
+                        <li><a class="footer-link" href="#">Pricing</a></li>
+                        <li><a class="footer-link" href="#">Changelog</a></li>
+                    </ul>
+                </div>
+
+                <!-- Resources -->
+                <div class="col-6 col-md-4 col-lg-2">
+                    <p class="footer-heading">Resources</p>
+                    <ul class="list-unstyled d-grid gap-1 mb-0">
+                        <li><a class="footer-link" href="#">Documentation</a></li>
+                        <li><a class="footer-link" href="#">Help centre</a></li>
+                        <li><a class="footer-link" href="#">System status</a></li>
+                        <li><a class="footer-link" href="#">Community</a></li>
+                    </ul>
+                </div>
+
+                <!-- Company + contact (mirrors the utility bar's address) -->
+                <div class="col-12 col-md-4 col-lg-3">
+                    <p class="footer-heading">Company</p>
+                    <ul class="list-unstyled d-grid gap-1 mb-0">
+                        <li><a class="footer-link" href="#">About</a></li>
+                        <li><a class="footer-link" href="#">Contact</a></li>
+                        <li>
+                            <a class="footer-link" href="mailto:edutrack@support.gmail">edutrack@support.gmail</a>
+                        </li>
+                    </ul>
+                </div>
+
+            </div>
+
+            <div class="footer-bottom d-flex flex-column flex-sm-row justify-content-between gap-2">
+                <span>&copy; 2026 EduTrack. All rights reserved.</span>
+                <span class="d-flex gap-3">
+                    <a class="footer-link" href="#">Privacy</a>
+                    <a class="footer-link" href="#">Terms</a>
+                </span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script src="{% static 'js/landing.js' %}"></script>
+
+</body>
+</html>

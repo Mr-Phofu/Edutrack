@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Export CSV{% endblock %}
+{% block page_title %}Export CSV{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Download data as CSV</h2>
+      <p class="card-subtitle small mb-0">Choose a dataset. Course filter applies to enrolments, attendance and marks.</p>
+    </div>
+    <div class="card-body">
+      <form method="get" action="{% url 'admin_export_csv' %}" class="row g-3" id="export-form">
+        <div class="col-12 col-md-5">
+          <label class="form-label" for="id_dataset">What do you want to export?</label>
+          <select class="form-select" id="id_dataset" name="dataset" required>
+            {% for value, label in datasets.items %}
+            <option value="{{ value }}"{% if selected_dataset == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-md-5">
+          <label class="form-label" for="id_course">Course (optional)</label>
+          <select class="form-select" id="id_course" name="course">
+            <option value="">All courses</option>
+            {% for course in courses %}
+            <option value="{{ course.course_code }}"{% if selected_course == course.course_code %} selected{% endif %}>{{ course.course_code }} - {{ course.course_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 d-flex gap-2">
+          <button class="btn btn-primary" type="submit"><i class="bi bi-filetype-csv me-2"></i>Download CSV</button>
+          <a class="btn btn-outline-secondary" href="{% url 'admin_dashboard' %}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

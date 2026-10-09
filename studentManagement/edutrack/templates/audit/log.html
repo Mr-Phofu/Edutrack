@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Audit log{% endblock %}
+{% block page_title %}Audit log{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Audit log</h2>
+      <p class="card-subtitle small mb-0">Who did what, and when. Entries cannot be edited or deleted.</p>
+    </div>
+    <div class="card-body d-grid gap-3">
+      <form method="get" class="row g-2 align-items-end" id="filter-form">
+        <div class="col-6 col-md-2">
+          <label class="form-label" for="id_date_from">From</label>
+          {{ form.date_from }}
+          {% if form.date_from.errors %}<div class="invalid-feedback d-block">{{ form.date_from.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label" for="id_date_to">To</label>
+          {{ form.date_to }}
+          {% if form.date_to.errors %}<div class="invalid-feedback d-block">{{ form.date_to.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="form-label" for="id_user_id">User ID</label>
+          {{ form.user_id }}
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="form-label" for="id_action">Action</label>
+          {{ form.action }}
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-2">
+          <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-2"></i>Filter</button>
+          <a class="btn btn-outline-secondary" href="{% url 'admin_audit_log' %}">Reset</a>
+        </div>
+      </form>
+
+      {% if not rows %}
+      <div class="alert alert-info mb-0">No audit entries found.</div>
+      {% else %}
+      <div class="table-responsive">
+        <table class="table align-middle" id="audit-table">
+          <thead><tr><th>Date and time</th><th>User</th><th>Action</th><th>Record</th><th>Details</th><th>IP</th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td class="small text-nowrap">{{ row.timestamp }}</td>
+              <td class="font-monospace">{{ row.actor.username|default:"—" }}</td>
+              <td><span class="badge text-bg-light border">{{ row.get_action_display }}</span></td>
+              <td class="small">{% if row.target_type %}{{ row.target_type }} {{ row.target_id }}{% else %}—{% endif %}</td>
+              <td class="small">{{ row.details|default:"—" }}</td>
+              <td class="small font-monospace">{{ row.ip_address|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "components/_pagination.html" %}
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

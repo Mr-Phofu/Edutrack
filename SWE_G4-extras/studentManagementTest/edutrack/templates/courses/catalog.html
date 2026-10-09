@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Academics{% endblock %}
+{% block page_title %}Academics{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <div class="tabs-list" role="tablist">
+    <a class="tabs-trigger active" role="tab" aria-selected="true" href="{% url 'course_list' %}">Courses</a>
+    <a class="tabs-trigger" role="tab" aria-selected="false" href="{% url 'admin_allocate_course' %}">Allocate Course</a>
+  </div>
+
+  {# Shown when a delete was stopped because it needs the admin to confirm first #}
+  {% if confirm_delete %}
+  <div class="alert alert-warning d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-0" id="confirm-delete-alert">
+    <span>Confirm deleting <strong>{{ confirm_delete }}</strong>? Its enrolments, marks and attendance will be removed too.</span>
+    <form method="post" action="{% url 'admin_delete_course' confirm_delete %}" class="m-0">
+      {% csrf_token %}
+      <input type="hidden" name="confirm" value="yes">
+      <button type="submit" class="btn btn-danger btn-sm">Yes, delete course</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <section class="card">
+    <div class="card-header d-flex flex-column flex-md-row justify-content-between gap-3">
+      <div>
+        <h2 class="card-title">Course Management</h2>
+        <p class="card-subtitle small mb-0">Manage courses and programs</p>
+      </div>
+      <button class="btn btn-primary align-self-start" type="button" data-bs-toggle="modal" data-bs-target="#addCourseModal">
+        <i class="bi bi-plus-lg me-2"></i>Add Course
+      </button>
+    </div>
+    <div class="card-body">
+      {% if not courses %}
+      <div class="alert alert-info mb-0">No courses found.</div>
+      {% else %}
+      <div class="row g-3" id="course-cards">
+        {% for course in courses %}
+        <div class="col-12 col-md-6 col-xl-4">
+          <article class="card h-100 course-card" id="course-card-{{ forloop.counter }}">
+            <div class="card-body d-flex flex-column gap-2">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div class="min-width-0">
+                  <span class="badge text-bg-light border mb-2">{{ course.course_code }}</span>
+                  <h3 class="h6 fw-medium mb-1">{{ course.course_name|default:"Untitled course" }}</h3>
+                  <p class="small text-muted mb-0">
+                    {% if course.lecture %}{{ course.lecture.user.get_full_name|default:course.lecture.employee_id }}{% else %}No lecturer assigned{% endif %}
+                  </p>
+                </div>
+                <span class="badge badge-muted">{{ course.credits }} credits</span>
+              </div>
+              <p class="small text-muted mb-0">{{ course.enrolled_count }} / {{ course.max_capacity }} students enrolled</p>
+              <div class="d-flex flex-wrap gap-2 mt-auto pt-2">
+                <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#courseModal-{{ forloop.counter }}">
+                  <i class="bi bi-eye me-1"></i>Manage
+                </button>
+                <form method="post" action="{% url 'admin_delete_course' course.course_code %}" class="m-0">
+                  {% csrf_token %}
+                  {# The browser prompt below is the confirmation, so the server is told to go ahead #}
+                  <input type="hidden" name="confirm" value="yes">
+                  <button type="submit" class="btn btn-outline-danger btn-sm"
+                    onclick="return confirm('Are you sure? Deleting this course removes associated marks and attendance.');">
+                    <i class="bi bi-trash me-1"></i>Delete Course
+                  </button>
+                </form>
+              </div>
+            </div>
+          </article>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+{% endblock %}
+
+{% block modals %}
+{# One details modal per course #}
+{% for course in courses %}
+<div class="modal fade" id="courseModal-{{ forloop.counter }}" tabindex="-1" aria-labelledby="courseModalTitle-{{ forloop.counter }}" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title fs-5" id="courseModalTitle-{{ forloop.counter }}">{{ course.course_name|default:course.course_code }}</h2>
+          <p class="small text-muted mb-0">{{ course.course_code }}</p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <dl class="row mb-0 small">
+          <dt class="col-5">Lecturer</dt>
+          <dd class="col-7">{% if course.lecture %}{{ course.lecture.user.get_full_name|default:course.lecture.employee_id }} ({{ course.lecture.employee_id }}){% else %}<span class="text-muted">Not assigned</span>{% endif %}</dd>
+          <dt class="col-5">Credits</dt>
+          <dd class="col-7">{{ course.credits }}</dd>
+          <dt class="col-5">Capacity</dt>
+          <dd class="col-7">{{ course.enrolled_count }} / {{ course.max_capacity }} enrolled</dd>
+          <dt class="col-5">Assessments</dt>
+          <dd class="col-7">{{ course.assessment_count }}</dd>
+          <dt class="col-5">Marks recorded</dt>
+          <dd class="col-7">{{ course.mark_count }}</dd>
+          <dt class="col-5">Attendance records</dt>
+          <dd class="col-7">{{ course.attendance_count }}</dd>
+        </dl>
+        {% if course.enrolled_count or course.mark_count or course.attendance_count %}
+        <div class="alert alert-warning small mt-3 mb-0">Deleting this course also deletes its enrolments, marks and attendance records.</div>
+        {% endif %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <a class="btn btn-outline-secondary" href="{% url 'admin_allocate_course' %}">Allocate</a>
+        <form method="post" action="{% url 'admin_delete_course' course.course_code %}" class="m-0">
+          {% csrf_token %}
+          <input type="hidden" name="confirm" value="yes">
+          <button type="submit" class="btn btn-danger"
+            onclick="return confirm('Are you sure? Deleting this course removes associated marks and attendance.');">
+            <i class="bi bi-trash me-1"></i>Delete Course
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{# Add course dialog. Re-opens by itself when the form comes back with errors. #}
+<div class="modal fade" id="addCourseModal" tabindex="-1" aria-labelledby="addCourseModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <form method="post" action="{% url 'admin_create_course' %}" id="add-course-form">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="addCourseModalTitle">Add Course</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body d-grid gap-3">
+          {% if course_form.non_field_errors %}<div class="alert alert-danger mb-0">{{ course_form.non_field_errors }}</div>{% endif %}
+          {% for field in course_form %}
+          <div>
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create course</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% if course_form.errors %}<span data-auto-open-modal="addCourseModal" hidden></span>{% endif %}
+{% endblock %}

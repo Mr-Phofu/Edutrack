@@ -1,0 +1,138 @@
+{% load static %}<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}EduTrack{% endblock %} | EduTrack</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous" />
+  <link rel="stylesheet" href="{% static 'css/custom-theme.css' %}" />
+  {% block extra_head %}{% endblock %}
+</head>
+
+<body>
+  <div class="app-shell d-flex">
+    <aside class="desktop-sidebar d-none d-md-flex flex-column" id="desktop-sidebar">
+      <div class="sidebar-panel h-100 p-3">
+        <div class="d-flex align-items-center gap-2 px-2 mb-4">
+          <span class="sidebar-brand-mark">E</span><span class="fw-semibold">EduTrack</span>
+        </div>
+        <span class="badge text-bg-light border align-self-start mb-3" id="role-badge">{{ shell_user.role_label }}</span>
+        <nav class="d-grid gap-2" id="desktop-nav" aria-label="Primary navigation">
+          {% include "components/_nav_links.html" %}
+        </nav>
+        <div class="sidebar-footer">
+          <button class="sidebar-signout" type="button" id="sign-out-desktop" title="Sign out" aria-label="Sign out"
+            data-bs-toggle="modal" data-bs-target="#signOutModal">
+            <i class="bi bi-box-arrow-left" aria-hidden="true"></i><span>Sign out</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarTitle">
+      <div class="offcanvas-header">
+        <h2 class="offcanvas-title fs-5" id="mobileSidebarTitle">EduTrack</h2>
+        <button class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close navigation"></button>
+      </div>
+      <div class="offcanvas-body p-3 d-flex flex-column">
+        <nav class="d-grid gap-2" id="mobile-nav" aria-label="Mobile navigation">
+          {% include "components/_nav_links.html" %}
+        </nav>
+        <div class="sidebar-footer">
+          <button class="sidebar-signout" type="button" id="sign-out-mobile" aria-label="Sign out"
+            data-signout-from-drawer>
+            <i class="bi bi-box-arrow-left" aria-hidden="true"></i><span>Sign out</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <main class="main-panel">
+      <header class="top-header border-bottom">
+        <div class="topbar-container px-3 px-lg-4 gap-3">
+          <div class="d-flex align-items-center gap-3 min-width-0">
+            <button class="btn btn-outline-secondary d-md-none touch-target" data-bs-toggle="offcanvas"
+              data-bs-target="#mobileSidebar" aria-label="Open navigation">
+              <i class="bi bi-list"></i>
+            </button>
+            <div>
+              <p class="small text-muted mb-1">Student Information System</p>
+              <h1 class="h4 mb-0 text-truncate" id="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <div class="dropdown">
+              <button class="btn btn-light d-flex align-items-center gap-2" data-bs-toggle="dropdown"
+                aria-expanded="false" id="user-menu-button">
+                <span class="avatar" id="header-user-avatar">{{ shell_user.initials }}</span><span
+                  class="d-none d-lg-inline small" id="header-user-name">{{ shell_user.name }}</span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                  <h6 class="dropdown-header" id="active-user-summary">{{ shell_user.name }} &middot; {{ shell_user.role_label }}</h6>
+                </li>
+                <li><div class="dropdown-item-text small text-muted" id="active-user-identity"><span class="font-monospace">{{ shell_user.user_id }}</span></div></li>
+                <li>
+                  <hr class="dropdown-divider" />
+                </li>
+                <li>
+                  <button class="dropdown-item" type="button" id="navbar-logout-button" data-bs-toggle="modal"
+                    data-bs-target="#signOutModal">
+                    <i class="bi bi-box-arrow-left me-2" aria-hidden="true"></i>Sign out
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-content portal-content section-gap" id="portal-content">
+        {% if messages %}
+        <div class="d-grid gap-2" id="flash-messages">
+          {% for message in messages %}
+          <div class="alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag|default:'info' }}{% endif %} alert-dismissible fade show mb-0" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+
+  {# Page modals live outside the layout containers so Bootstrap can position them over the whole page #}
+  {% block modals %}{% endblock %}
+
+  {# Sign-out confirmation. Logout only accepts POST, so confirming submits this form. #}
+  <div class="modal fade" id="signOutModal" tabindex="-1" aria-labelledby="signOutModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="signOutModalTitle">Sign out</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0">Are you sure you want to sign out?</p>
+        </div>
+        <div class="modal-footer">
+          <form method="post" action="{% url 'logout' %}" id="signOutForm" class="d-flex gap-2 m-0">
+            {% csrf_token %}
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="signOutConfirm">Sign out</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+  <script src="{% static 'js/app-shell.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+
+</html>

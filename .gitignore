@@ -1,0 +1,22 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Secrets / local env
+.env
+.env.*
+
+# IDEs
+.idea/
+.vscode/
+
+# Django local databases (rebuild with migrate + seed_demo)
+db.sqlite3
+swe_four_school
+
+# Archives
+*.zip

@@ -1,0 +1,91 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in | EduTrack</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="description" content="Sign in to your EduTrack workspace.">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
+    <link rel="stylesheet" href="{% static 'css/landing.css' %}">
+</head>
+<body class="auth-body">
+    <main class="auth-stage">
+        <div class="auth-card">
+            <div class="auth-grid">
+
+                <section class="auth-form-col">
+                    <a class="brand-link auth-centre mb-4" href="{% url 'home' %}" aria-label="EduTrack home">
+                        <span class="brand-mark auth-mark" aria-hidden="true">E</span>
+                    </a>
+
+                    <div class="auth-centre">
+                        <h1 class="auth-title">Sign in</h1>
+                        <p class="auth-subtitle">Use your 8-digit User ID and password.</p>
+                    </div>
+
+                    <form id="loginForm" method="post" action="{% url 'login' %}" novalidate>
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ next }}">
+
+                        {% for message in messages %}
+                        <p class="auth-status is-visible auth-status--{% if message.level_tag == 'error' %}error{% else %}info{% endif %}" role="status">{{ message }}</p>
+                        {% endfor %}
+
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger" role="alert">
+                            {% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                        </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <div class="auth-label-row">
+                                <label class="form-label" for="student-number">User ID</label>
+                                <a class="auth-forgot" href="{% url 'forgot_password' %}" id="forgot">Forgot password?</a>
+                            </div>
+                            <input class="form-control{% if form.username.errors %} is-invalid{% endif %}" id="student-number" name="username" type="text"
+                                inputmode="numeric" autocomplete="username" required
+                                value="{{ form.username.value|default:'' }}"
+                                placeholder="e.g. 42104938" aria-describedby="student-number-hint student-number-feedback" />
+                            <p class="form-text mb-0" id="student-number-hint">8 digits. Students start with 4 or 5. Lecturers and admins start with 2 or 3.</p>
+                            <div class="invalid-feedback" id="student-number-feedback">
+                                {% for error in form.username.errors %}{{ error }}{% empty %}Enter your User ID.{% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="login-password">Password</label>
+                            <div class="input-group">
+                                <input class="form-control{% if form.password.errors %} is-invalid{% endif %}" id="login-password" name="password" type="password"
+                                    autocomplete="current-password" required placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"
+                                    aria-describedby="login-password-feedback" />
+                                <button class="btn btn-outline-secondary" type="button" id="togglePassword"
+                                    aria-label="Show password"><i class="bi bi-eye" aria-hidden="true"></i></button>
+                            </div>
+                            <div class="invalid-feedback{% if form.password.errors %} d-block{% endif %}" id="login-password-feedback">
+                                {% for error in form.password.errors %}{{ error }}{% empty %}Enter your password.{% endfor %}
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary auth-submit" type="submit" id="loginSubmit">Sign in</button>
+                        <p class="auth-status" id="authStatus" role="status" aria-live="polite"></p>
+                    </form>
+
+                    <nav class="auth-foot" aria-label="Support and legal">
+                        <a href="#help">Help</a>
+                        <a href="#terms">Terms</a>
+                        <a href="#privacy">Privacy</a>
+                    </nav>
+                </section>
+
+                <aside class="auth-art" aria-hidden="true"></aside>
+
+            </div>
+        </div>
+    </main>
+
+    <script src="{% static 'js/login.js' %}"></script>
+</body>
+</html>

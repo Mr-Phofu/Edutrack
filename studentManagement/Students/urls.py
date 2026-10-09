@@ -1,0 +1,112 @@
+from django.urls import path
+
+from .views import (
+    admin_views,
+    analytics_views,
+    archive_views,
+    audit_views,
+    auth_views,
+    conduct_views,
+    export_views,
+    lecturer_views,
+    report_views,
+    search_views,
+    student_views,
+    user_admin_views,
+)
+
+urlpatterns = [
+    # Sign in, sign out and role-based dashboard redirect
+    path("", auth_views.home, name="home"),
+    path("login/", auth_views.login_view, name="login"),
+    path("logout/", auth_views.logout_view, name="logout"),
+    path("dashboard/", auth_views.dashboard_redirect, name="dashboard_redirect"),
+    # Forced replacement of the default password (any signed-in role)
+    path("password/change/", admin_views.force_password_change, name="force_password_change"),
+    path("password/forgot/", auth_views.forgot_password, name="forgot_password"),
+    path("password/forgot/done/", auth_views.password_reset_done, name="password_reset_done"),
+    path(
+        "password/reset/<uidb64>/<token>/",
+        auth_views.password_reset_confirm,
+        name="password_reset_confirm",
+    ),
+    path("password/reset/complete/", auth_views.password_reset_complete, name="password_reset_complete"),
+    # Student pages
+    path("student/dashboard/", student_views.student_dashboard, name="student_dashboard"),
+    path("student/performance.json", student_views.student_performance_json, name="student_performance_json"),
+    path("student/marks/", student_views.student_marks, name="student_marks"),
+    path("student/attendance/", student_views.student_attendance, name="student_attendance"),
+    path("student/report/", student_views.student_report, name="student_report"),
+    path("student/transcript/", student_views.academic_transcript, name="student_transcript"),
+    path("student/modules/", student_views.module_registration, name="student_module_registration"),
+    path("student/profile/", student_views.student_profile, name="student_profile"),
+    path("student/conduct/", conduct_views.student_conduct_record, name="student_conduct_record"),
+    # Lecturer pages
+    path("lecturer/roster/", lecturer_views.roster_view, name="lecturer_roster"),
+    path("lecturer/assessments/new/", lecturer_views.assessment_create_view, name="lecturer_assessment_create"),
+    path(
+        "lecturer/assessments/<int:assessment_id>/delete/",
+        lecturer_views.lecturer_delete_assessment,
+        name="lecturer_delete_assessment",
+    ),
+    path("lecturer/marks/", lecturer_views.mark_entry_view, name="lecturer_mark_entry"),
+    path(
+        "lecturer/courses/<str:course_id>/assessments/<int:assessment_id>/marks/",
+        lecturer_views.bulk_mark_entry,
+        name="lecturer_bulk_mark_entry",
+    ),
+    path(
+        "lecturer/courses/<str:course_id>/attendance/",
+        lecturer_views.mark_attendance,
+        name="lecturer_mark_attendance",
+    ),
+    path(
+        "lecturer/courses/<str:course_id>/marksheet.csv",
+        lecturer_views.export_marksheet_csv,
+        name="lecturer_export_marksheet",
+    ),
+    path("lecturer/conduct/", lecturer_views.conduct_log_view, name="lecturer_conduct"),
+    path("lecturer/search/", search_views.admin_search, name="lecturer_search"),
+    path("lecturer/analytics/", analytics_views.lecturer_analytics, name="lecturer_analytics"),
+    path("lecturer/publish/", lecturer_views.lecturer_publish_marks, name="lecturer_publish_marks"),
+    # Admin pages
+    path("admin-panel/", admin_views.admin_dashboard, name="admin_dashboard"),
+    path("admin-panel/users/", user_admin_views.admin_user_list, name="admin_user_list"),
+    path("admin-panel/users/create/", admin_views.create_user, name="admin_create_user"),
+    path("admin-panel/users/<str:user_id>/edit/", user_admin_views.admin_edit_user, name="admin_edit_user"),
+    path("admin-panel/users/<str:user_id>/active/", user_admin_views.admin_toggle_active, name="admin_toggle_active"),
+    path("admin-panel/users/<str:user_id>/delete/", user_admin_views.admin_delete_user, name="admin_delete_user"),
+    path(
+        "admin-panel/users/<str:user_id>/reset-password/",
+        user_admin_views.admin_reset_password,
+        name="admin_reset_password",
+    ),
+    path("admin-panel/search/", search_views.admin_search, name="admin_search"),
+    path("admin-panel/audit-log/", audit_views.admin_audit_log, name="admin_audit_log"),
+    path("admin-panel/archive/", archive_views.admin_archive, name="admin_archive"),
+    path("admin-panel/users/<str:user_id>/archive/", archive_views.admin_archive_user, name="admin_archive_user"),
+    path(
+        "admin-panel/courses/<str:course_id>/archive/",
+        archive_views.admin_archive_course,
+        name="admin_archive_course",
+    ),
+    path("admin-panel/reports/", report_views.admin_reports, name="admin_reports"),
+    path("admin-panel/conduct/", conduct_views.admin_conduct_history, name="admin_conduct_history"),
+    path("admin-panel/conduct/export.csv", conduct_views.admin_conduct_export, name="admin_conduct_export"),
+    path("admin-panel/export/csv/", export_views.admin_export_csv, name="admin_export_csv"),
+    path("admin-panel/courses/", admin_views.course_list, name="course_list"),
+    path("admin-panel/courses/create/", admin_views.create_course_view, name="admin_create_course"),
+    path("admin-panel/courses/<str:course_id>/edit/", admin_views.edit_course_view, name="admin_edit_course"),
+    path(
+        "admin-panel/students/<str:student_number>/edit/",
+        user_admin_views.admin_edit_student,
+        name="admin_edit_student",
+    ),
+    path(
+        "admin-panel/students/<str:student_number>/delete/",
+        user_admin_views.admin_delete_student,
+        name="admin_delete_student",
+    ),
+    path("admin-panel/courses/allocate/", admin_views.allocate_course_view, name="admin_allocate_course"),
+    path("admin-panel/courses/<str:course_id>/delete/", admin_views.delete_course_view, name="admin_delete_course"),
+]

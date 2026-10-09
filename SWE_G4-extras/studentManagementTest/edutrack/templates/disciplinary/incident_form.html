@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Conduct{% endblock %}
+{% block page_title %}Conduct{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Log Conduct</h2>
+      <p class="card-subtitle small mb-0">Positive points are merits, negative points are demerits. The score starts at 100.</p>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{% url 'lecturer_conduct' %}" id="conduct-form" class="d-grid gap-3">
+        {% csrf_token %}
+        {% if conduct_form.non_field_errors %}<div class="alert alert-danger mb-0">{{ conduct_form.non_field_errors }}</div>{% endif %}
+        {% for field in conduct_form %}
+        <div>
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <div><button class="btn btn-primary" type="submit">Save entry</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Students I Can Log</h2>
+      <p class="card-subtitle small mb-0">Only students enrolled in your courses</p>
+    </div>
+    <div class="card-body">
+      {% if not roster %}
+      <div class="alert alert-info mb-0">No students found in your courses.</div>
+      {% else %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead><tr><th>Student</th><th>Student Number</th><th>Course</th></tr></thead>
+          <tbody>
+            {% for enrollment in roster %}
+            <tr>
+              <td class="fw-medium">{{ enrollment.student.user.get_full_name|default:enrollment.student.user.username }}</td>
+              <td class="font-monospace">{{ enrollment.student.student_number }}</td>
+              <td><span class="badge text-bg-light border">{{ enrollment.course.course_code }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

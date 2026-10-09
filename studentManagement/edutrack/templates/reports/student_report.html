@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Academic Report{% endblock %}
+{% block page_title %}Academic Report{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <div class="d-flex justify-content-end">
+    <button class="btn btn-primary" type="button" id="export-pdf-button">
+      <i class="bi bi-download me-2"></i>Export to PDF
+    </button>
+  </div>
+
+  <div id="report-container" class="section-gap">
+    <section class="card welcome-panel">
+      <div class="card-body d-flex flex-column flex-md-row justify-content-between gap-3">
+        <div>
+          <h2 class="h4 mb-1">Academic Report</h2>
+          <p class="mb-0">{{ student.user.get_full_name|default:student.user.username }}</p>
+          <p class="small text-muted mb-0">Student number <span class="font-monospace">{{ student.student_number }}</span> &middot; Generated {{ generated_on|date:"j F Y" }}</p>
+        </div>
+        <div class="text-md-end">
+          <p class="small text-muted mb-1">Overall average</p>
+          <strong class="h3 mb-0" id="report-overall">{% if overall.percentage is not None %}{{ overall.percentage }}%{% else %}&ndash;{% endif %}</strong>
+          {% if overall.level %}<span class="badge badge-default ms-2">Level {{ overall.level }}</span>{% endif %}
+          {% if overall_is_distinction %}<span class="badge status-grade ms-1"><i class="bi bi-trophy me-1"></i>Distinction</span>{% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="row g-3">
+      <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Courses</p><div class="d-flex justify-content-between"><strong class="display-value">{{ report_rows|length }}</strong><span class="kpi-icon"><i class="bi bi-journal-text"></i></span></div></div></article></div>
+      <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Distinctions (&ge;{{ distinction_min|floatformat:0 }}%)</p><div class="d-flex justify-content-between"><strong class="display-value">{{ distinction_count }}</strong><span class="kpi-icon"><i class="bi bi-trophy"></i></span></div></div></article></div>
+      <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Attendance</p><div class="d-flex justify-content-between"><strong class="display-value">{% if attendance_stats.percentage is not None %}{{ attendance_stats.percentage }}%{% else %}&ndash;{% endif %}</strong><span class="kpi-icon"><i class="bi bi-calendar-check"></i></span></div></div></article></div>
+      <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Conduct</p><div class="d-flex justify-content-between align-items-center"><span class="badge {{ conduct_badge }}" id="report-conduct-badge">{{ conduct.status }}</span><span class="kpi-icon"><i class="bi bi-shield-check"></i></span></div><p class="small text-muted mt-2 mb-0">Score {{ conduct.score }} / 100</p></div></article></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Marks by Course</h2>
+        <p class="card-subtitle small mb-0">Final mark percentage per course</p>
+      </div>
+      <div class="card-body">
+        {% if not report_rows %}
+        <div class="alert alert-info mb-0">No enrolled courses found.</div>
+        {% else %}
+        <div class="chart-wrap"><canvas id="reportChart" aria-label="Bar chart of final marks by course" role="img"></canvas></div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Course Results</h2>
+        <p class="card-subtitle small mb-0">South African achievement levels, attendance and distinctions</p>
+      </div>
+      <div class="card-body">
+        {% if not report_rows %}
+        <div class="alert alert-info mb-0">No enrolled courses found.</div>
+        {% else %}
+        <div class="table-responsive">
+          <table class="table">
+            <thead><tr><th>Course</th><th>Credits</th><th>Final Mark</th><th>Achievement Level</th><th>Outcome</th><th>Attendance</th></tr></thead>
+            <tbody>
+              {% for row in report_rows %}
+              <tr>
+                <td><div class="fw-medium">{{ row.course_name|default:row.course_code }}</div><span class="badge text-bg-light border mt-1">{{ row.course_code }}</span></td>
+                <td>{{ row.credits }}</td>
+                <td>
+                  {% if row.final_mark is not None %}{{ row.final_mark }}%{% else %}<span class="text-muted">No marks yet</span>{% endif %}
+                  {% if row.is_distinction %}<span class="badge status-grade ms-1"><i class="bi bi-trophy me-1"></i>Distinction</span>{% endif %}
+                </td>
+                <td>{% if row.level %}<span class="badge badge-default">Level {{ row.level }}</span>{% else %}&ndash;{% endif %}</td>
+                <td>{% if row.outcome %}<span class="badge {% if row.outcome == 'Fail' %}status-danger{% elif row.outcome == 'Supplementary Exam' %}status-warning{% else %}status-grade{% endif %}">{{ row.outcome }}</span>{% else %}&ndash;{% endif %}</td>
+                <td>{% if row.attendance.percentage is not None %}<span class="badge {{ row.attendance_badge }}">{{ row.attendance.percentage }}%</span>{% else %}<span class="text-muted">No sessions yet</span>{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Achievement Levels</h2>
+      </div>
+      <div class="card-body d-flex flex-wrap gap-2">
+        {% for level, band in level_legend %}
+        <span class="badge badge-muted">Level {{ level }}: {{ band }}%</span>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="{% static 'js/pdf-export.js' %}"></script>
+<script>
+  // courses_json and scores_json are built with json.dumps in the view (angle brackets escaped).
+  var reportCourses = {{ courses_json|safe }};
+  var reportScores = {{ scores_json|safe }};
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var canvas = document.getElementById("reportChart");
+    if (canvas && typeof Chart !== "undefined") {
+      new Chart(canvas, {
+        type: "bar",
+        data: {
+          labels: reportCourses,
+          datasets: [{ label: "Final mark (%)", data: reportScores, backgroundColor: "#030213", borderRadius: 6 }],
+        },
+        options: {
+          animation: false,
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, max: 100 } },
+        },
+      });
+    }
+
+    document.getElementById("export-pdf-button").addEventListener("click", function () {
+      exportPdf("report-container", "academic-report-{{ student.student_number }}.pdf");
+    });
+  });
+</script>
+{% endblock %}

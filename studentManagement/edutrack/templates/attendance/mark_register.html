@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Mark Attendance{% endblock %}
+{% block page_title %}Mark Attendance{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <section class="card welcome-panel">
+    <div class="card-body d-flex flex-column flex-md-row justify-content-between gap-3">
+      <div>
+        <h2 class="h4 mb-1">{{ course.course_name|default:course.course_code }}</h2>
+        <p class="small text-muted mb-0"><span class="badge text-bg-light border">{{ course.course_code }}</span> Register for {{ class_date|date:"l, j F Y" }}</p>
+      </div>
+      <form method="get" action="{% url 'lecturer_mark_attendance' course.course_code %}" id="attendance-date-form" class="d-flex align-items-end gap-2">
+        <div>
+          <label class="form-label" for="attendance-date">Class date</label>
+          <input class="form-control" type="date" id="attendance-date" name="date" value="{{ class_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}">
+        </div>
+        <button class="btn btn-outline-secondary" type="submit">Go</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Class Register</h2>
+      <p class="card-subtitle small mb-0">Attendance % = (Present + Late) / (Present + Late + Absent). Excused classes are left out of the percentage. If any row is not valid, nothing is saved.</p>
+    </div>
+    <div class="card-body">
+      {% if not rows %}
+      <div class="alert alert-info mb-0">No students are enrolled in this course yet.</div>
+      {% else %}
+      <form method="post" action="{% url 'lecturer_mark_attendance' course.course_code %}" id="attendance-form">
+        {% csrf_token %}
+        <input type="hidden" name="class_date" value="{{ class_date|date:'Y-m-d' }}">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        {% for error in form.class_date.errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead><tr><th>Student</th><th>Status</th><th>Attendance so far</th></tr></thead>
+            <tbody>
+              {% for row in rows %}
+              <tr{% if row.field.errors %} class="table-danger"{% endif %}>
+                <td><div class="fw-medium">{{ row.student.user.get_full_name|default:row.student.user.username }}</div><span class="small font-monospace text-muted">{{ row.student.student_number }}</span></td>
+                <td>
+                  <div class="btn-group" role="group" aria-label="Status for {{ row.student.student_number }}">
+                    {% for radio in row.field %}
+                    {{ radio.tag }}
+                    <label class="btn btn-sm {% if radio.data.value == 'P' %}btn-outline-success{% elif radio.data.value == 'L' %}btn-outline-warning{% elif radio.data.value == 'A' %}btn-outline-danger{% else %}btn-outline-secondary{% endif %}" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
+                    {% endfor %}
+                  </div>
+                  {% for error in row.field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </td>
+                <td>
+                  {% if row.stats.percentage is not None %}
+                  <span class="badge {% if row.stats.meets_minimum %}status-grade{% else %}status-danger{% endif %}">{{ row.stats.percentage }}%</span>
+                  <span class="small text-muted">{{ row.stats.present }}P {{ row.stats.late }}L {{ row.stats.absent }}A {{ row.stats.excused }}E</span>
+                  {% else %}<span class="text-muted">No sessions yet</span>{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle me-2"></i>Save attendance</button>
+          <a class="btn btn-outline-secondary" href="{% url 'lecturer_roster' %}">Cancel</a>
+        </div>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

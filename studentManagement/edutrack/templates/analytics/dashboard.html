@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+{% if request.user.role == "admin" %}
+{# ================= ADMIN OVERVIEW ================= #}
+<div class="section-gap">
+  <div class="page-heading">
+    <h2 class="h3 mb-0">System Overview</h2>
+  </div>
+
+  <section class="row g-3">
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Students</p><div class="d-flex justify-content-between"><strong class="display-value">{{ student_count }}</strong><span class="kpi-icon"><i class="bi bi-people"></i></span></div></div></article></div>
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Lecturers</p><div class="d-flex justify-content-between"><strong class="display-value">{{ lecturer_count }}</strong><span class="kpi-icon"><i class="bi bi-person-badge"></i></span></div></div></article></div>
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Courses</p><div class="d-flex justify-content-between"><strong class="display-value">{{ course_count }}</strong><span class="kpi-icon"><i class="bi bi-mortarboard"></i></span></div></div></article></div>
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Enrolments</p><div class="d-flex justify-content-between"><strong class="display-value">{{ enrollment_count }}</strong><span class="kpi-icon"><i class="bi bi-journal-check"></i></span></div></div></article></div>
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Marks Recorded</p><div class="d-flex justify-content-between"><strong class="display-value">{{ mark_count }}</strong><span class="kpi-icon"><i class="bi bi-award"></i></span></div></div></article></div>
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Courses Without a Lecturer</p><div class="d-flex justify-content-between"><strong class="display-value">{{ unassigned_courses }}</strong><span class="kpi-icon"><i class="bi bi-exclamation-triangle"></i></span></div></div></article></div>
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">At-risk students</p><div class="d-flex justify-content-between"><strong class="display-value">{{ at_risk_count }}</strong><span class="kpi-icon"><i class="bi bi-exclamation-circle"></i></span></div></div></article></div>
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">System average</p><div class="d-flex justify-content-between"><strong class="display-value">{% if overall_average is not None %}{{ overall_average }}%{% else %}&ndash;{% endif %}</strong><span class="kpi-icon"><i class="bi bi-graph-up"></i></span></div></div></article></div>
+  </section>
+
+  {% if not course_count %}
+  <div class="alert alert-info mb-0">No courses have been created yet. Open Academics to add the first course.</div>
+  {% elif unassigned_courses %}
+  <div class="alert alert-warning mb-0">{{ unassigned_courses }} course{{ unassigned_courses|pluralize }} still need{{ unassigned_courses|pluralize:"s," }} a lecturer. Use Allocate Course to assign one.</div>
+  {% endif %}
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Course averages</h2>
+      <p class="card-subtitle small mb-0">Mean final mark per course</p>
+    </div>
+    <div class="card-body">
+      {% if not admin_chart.labels %}
+      <div class="alert alert-info mb-0">No courses found.</div>
+      {% else %}
+      <div class="chart-wrap"><canvas id="adminAverageChart" aria-label="Course averages" role="img"></canvas></div>
+      {% endif %}
+    </div>
+  </section>
+  {{ admin_chart|json_script:"admin-chart-data" }}
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Quick Actions</h2>
+    </div>
+    <div class="card-body d-flex flex-wrap gap-2">
+      <a class="btn btn-primary" href="{% url 'course_list' %}"><i class="bi bi-mortarboard me-2"></i>Academics</a>
+      <a class="btn btn-outline-secondary" href="{% url 'admin_allocate_course' %}"><i class="bi bi-diagram-3 me-2"></i>Allocate Course</a>
+      <a class="btn btn-outline-secondary" href="{% url 'admin_create_user' %}"><i class="bi bi-person-plus me-2"></i>Create User</a>
+      <a class="btn btn-outline-secondary" href="{% url 'admin_export_csv' %}"><i class="bi bi-filetype-csv me-2"></i>Export CSV</a>
+      <a class="btn btn-outline-secondary" href="{% url 'admin_reports' %}"><i class="bi bi-bar-chart me-2"></i>Reports</a>
+    </div>
+  </section>
+</div>
+
+{% else %}
+{# ================= STUDENT DASHBOARD ================= #}
+<div class="section-gap">
+  <section class="card welcome-panel">
+    <div class="card-body d-flex flex-column flex-md-row justify-content-between gap-3">
+      <div>
+        <h2 class="h4 mb-1">Welcome back, {{ student.user.first_name|default:student.user.username }}</h2>
+        <p class="small text-muted mb-0">Student number <span class="font-monospace">{{ student.student_number }}</span></p>
+      </div>
+      <div class="d-flex align-items-start gap-2">
+        <a class="btn btn-outline-secondary" href="{% url 'student_report' %}"><i class="bi bi-file-earmark-text me-2"></i>Academic Report</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="row g-3">
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Overall Average</p><div class="d-flex justify-content-between"><strong class="display-value">{% if overall.percentage is not None %}{{ overall.percentage }}%{% else %}&ndash;{% endif %}</strong><span class="kpi-icon"><i class="bi bi-award"></i></span></div>{% if overall.level %}<p class="small text-muted mt-2 mb-0">Level {{ overall.level }} &middot; {{ overall.outcome }}</p>{% endif %}</div></article></div>
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Attendance</p><div class="d-flex justify-content-between"><strong class="display-value">{% if attendance_stats.percentage is not None %}{{ attendance_stats.percentage }}%{% else %}&ndash;{% endif %}</strong><span class="kpi-icon"><i class="bi bi-calendar-check"></i></span></div>{% if attendance_stats.meets_minimum is False %}<p class="small text-danger mt-2 mb-0">Below the {{ attendance_stats.minimum|floatformat:0 }}% sub-minimum</p>{% endif %}</div></article></div>
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Conduct Score</p><div class="d-flex justify-content-between"><strong class="display-value">{{ conduct.score }}</strong><span class="kpi-icon"><i class="bi bi-shield-check"></i></span></div><p class="small text-muted mt-2 mb-0">{{ conduct.status }}</p></div></article></div>
+    <div class="col-6 col-xl-3"><article class="card kpi-card h-100"><div class="card-body"><p class="small text-muted">Enrolled Courses</p><div class="d-flex justify-content-between"><strong class="display-value">{{ enrolled_courses|length }}</strong><span class="kpi-icon"><i class="bi bi-journal-text"></i></span></div></div></article></div>
+  </section>
+
+  <section class="row g-3">
+    <div class="col-12 col-lg-7">
+      <article class="card h-100">
+        <div class="card-header">
+          <h2 class="card-title">Enrolled Courses</h2>
+          <p class="card-subtitle small mb-0">Weighted final mark and achievement level per course</p>
+        </div>
+        <div class="card-body">
+          {% if not enrolled_courses %}
+          <div class="alert alert-info mb-0">No enrolled courses found.</div>
+          {% else %}
+          <div class="table-responsive">
+            <table class="table">
+              <thead><tr><th>Course</th><th>Credits</th><th>Final Mark</th><th>Level</th><th>Outcome</th></tr></thead>
+              <tbody>
+                {% for course in enrolled_courses %}
+                <tr>
+                  <td><div class="fw-medium">{{ course.course_name|default:course.course_code }}</div><span class="badge text-bg-light border mt-1">{{ course.course_code }}</span></td>
+                  <td>{{ course.credits }}</td>
+                  <td>{% if course.final_mark is not None %}{{ course.final_mark }}%{% else %}<span class="text-muted">No marks yet</span>{% endif %}</td>
+                  <td>{% if course.level %}<span class="badge badge-default">Level {{ course.level }}</span>{% else %}&ndash;{% endif %}</td>
+                  <td>{% if course.outcome %}<span class="badge {% if course.outcome == 'Fail' %}status-danger{% elif course.outcome == 'Supplementary Exam' %}status-warning{% else %}status-grade{% endif %}">{{ course.outcome }}</span>{% else %}&ndash;{% endif %}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endif %}
+        </div>
+      </article>
+    </div>
+    <div class="col-12 col-lg-5">
+      <article class="card h-100">
+        <div class="card-header">
+          <h2 class="card-title">Marks by Course</h2>
+          <p class="card-subtitle small mb-0">Final mark percentage</p>
+        </div>
+        <div class="card-body">
+          {% if not enrolled_courses %}
+          <div class="alert alert-info mb-0">No enrolled courses found.</div>
+          {% else %}
+          <div class="chart-wrap"><canvas id="dashboardChart" aria-label="Final marks by course" role="img"></canvas></div>
+          {% endif %}
+        </div>
+      </article>
+    </div>
+  </section>
+</div>
+{{ chart_data|json_script:"chart-data" }}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if request.user.role == "student" and enrolled_courses or request.user.role == "admin" %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    if (typeof Chart === "undefined") return;
+    var studentCanvas = document.getElementById("dashboardChart");
+    var studentNode = document.getElementById("chart-data");
+    if (studentCanvas && studentNode) {
+      var data = JSON.parse(studentNode.textContent);
+      new Chart(studentCanvas, {
+        type: "bar",
+        data: {
+          labels: data.labels,
+          datasets: [{ label: "Final mark (%)", data: data.final_marks, backgroundColor: "#030213", borderRadius: 6 }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, max: 100 } },
+        },
+      });
+    }
+    var adminCanvas = document.getElementById("adminAverageChart");
+    var adminNode = document.getElementById("admin-chart-data");
+    if (adminCanvas && adminNode) {
+      var adminData = JSON.parse(adminNode.textContent);
+      new Chart(adminCanvas, {
+        type: "bar",
+        data: {
+          labels: adminData.labels,
+          datasets: [
+            { label: "Average mark (%)", data: adminData.averages, backgroundColor: "#030213", borderRadius: 6 },
+            { label: "Pass rate (%)", data: adminData.pass_rates, backgroundColor: "#6c757d", borderRadius: 6 }
+          ],
+        },
+        options: {
+          animation: false,
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, max: 100 } },
+        },
+      });
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

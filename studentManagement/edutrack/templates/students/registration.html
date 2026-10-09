@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Create User{% endblock %}
+{% block page_title %}Create User{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">New Account</h2>
+      <p class="card-subtitle small mb-0">All IDs are exactly 8 digits. Student IDs start with 4 or 5 (e.g. 42104938). Lecturer and admin IDs start with 2 or 3 (e.g. 20010001, 30010002). Leave User ID blank (or use Generate) to pick an unused one.</p>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{% url 'admin_create_user' %}" id="create-user-form" class="row g-3">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger mb-0">{{ form.non_field_errors }}</div></div>{% endif %}
+        {% for field in form %}
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {% if field.name == "user_id" %}
+          <div class="input-group">
+            {{ field }}
+            <button class="btn btn-outline-secondary" type="button" id="generate-user-id">Generate</button>
+          </div>
+          {% else %}
+          {{ field }}
+          {% endif %}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <div class="col-12 d-flex gap-2">
+          <button class="btn btn-primary" type="submit">Create account</button>
+          <a class="btn btn-outline-secondary" href="{% url 'admin_dashboard' %}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var button = document.getElementById("generate-user-id");
+  var input = document.getElementById("id_user_id");
+  var role = document.getElementById("id_role");
+  if (!button || !input || !role) return;
+  button.addEventListener("click", function () {
+    var isStudent = role.value === "student";
+    var first = isStudent ? (Math.random() < 0.5 ? "4" : "5") : (Math.random() < 0.5 ? "2" : "3");
+    var rest = "";
+    for (var i = 0; i < 7; i += 1) rest += String(Math.floor(Math.random() * 10));
+    input.value = first + rest;
+  });
+})();
+</script>
+{% endblock %}
