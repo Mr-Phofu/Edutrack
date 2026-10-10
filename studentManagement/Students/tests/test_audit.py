@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from Students.audit import describe_mark_change
-from Students.models import Assessment, AssessmentMark, AuditLog, Course, Enrollment, User
+from Students.models import Assessment, AssessmentMark, Attendance, AuditLog, Course, Enrollment, User
 from Students.utils import DEFAULT_PASSWORD
 
 from .helpers import (
@@ -252,6 +252,37 @@ class AuditViewerFilterTests(AuditBase):
         AuditLog.objects.all().delete()
         empty = self.client.get(reverse("admin_audit_log"))
         self.assertContains(empty, "No audit entries found.")
+
+
+class AttendanceAndConductAuditTests(AuditBase):
+    def test_saving_attendance_and_logging_conduct_write_a_timestamped_row(self):
+        self.sign_in(LECTURER_ID)
+        today = timezone.localdate().isoformat()
+        saved = self.client.post(
+            reverse("lecturer_mark_attendance", args=["CMPG111"]),
+            {"class_date": today, "status_S2104938": Attendance.STATUS_ABSENT},
+        )
+        self.assertEqual(saved.status_code, 302)
+        attendance_row = self.latest(AuditLog.ACTION_ATTENDANCE_SAVE)
+        self.assertIsNotNone(attendance_row)
+        self.assertIsNotNone(attendance_row.timestamp)
+        self.assertEqual(attendance_row.actor.username, LECTURER_ID)
+        self.assertIn("CMPG111", attendance_row.details)
+
+        logged = self.client.post(
+            reverse("lecturer_conduct"),
+            {
+                "student_number": STUDENT_ID,
+                "points": "-5",
+                "description": "Left the lab early",
+                "action_taken": "",
+            },
+        )
+        self.assertEqual(logged.status_code, 302)
+        conduct_row = self.latest(AuditLog.ACTION_CONDUCT_LOG)
+        self.assertIsNotNone(conduct_row)
+        self.assertIsNotNone(conduct_row.timestamp)
+        self.assertIn(STUDENT_ID, conduct_row.details)
 
 
 class DescribeMarkChangeTests(TestCase):

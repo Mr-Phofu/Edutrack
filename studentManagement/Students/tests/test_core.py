@@ -292,9 +292,11 @@ class AccessControlTests(TestCase):
         response = self.client.post(reverse("login"), {"username": "S2104938", "password": "wrong"})
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.context["form"].is_valid())
+        self.assertIn("password or user id is incorrect", response.context["form"].non_field_errors())
         response = self.client.post(reverse("login"), {"username": "abc", "password": PASSWORD})
         self.assertEqual(response.status_code, 200)
-        self.assertIn("username", response.context["form"].errors)
+        self.assertIn("password or user id is incorrect", response.context["form"].non_field_errors())
+        self.assertNotIn("username", response.context["form"].errors)
 
     def test_login_does_not_follow_outside_next_urls(self):
         response = self.client.post(
@@ -650,7 +652,7 @@ class RealTemplateTests(TestCase):
 
     def test_every_page_renders_for_its_role(self):
         pages = {
-            "S2104938": ["student_dashboard", "student_grades", "attendance_list", "student_report"],
+            "S2104938": ["student_dashboard", "student_search", "student_grades", "attendance_list", "student_report"],
             "L0010002": ["lecturer_roster", "lecturer_assessment_create", "lecturer_mark_entry", "lecturer_conduct"],
             "A0010001": ["admin_dashboard", "course_list", "admin_create_user", "admin_allocate_course"],
         }

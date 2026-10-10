@@ -24,3 +24,4 @@ urlpatterns = [
 ]
 
 handler403 = "django.views.defaults.permission_denied"
+handler500 = "django.views.defaults.server_error"

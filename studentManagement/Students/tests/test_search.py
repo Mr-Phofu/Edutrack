@@ -235,3 +235,31 @@ class SearchQueryHelperTests(SearchBase):
 
         lecturers = list(search_lecturers({"department": "FENG"}, self.admin.user).values_list("employee_id", flat=True))
         self.assertEqual(lecturers, [OTHER_LECTURER_ID])
+
+
+class StudentDirectoryTests(SearchBase):
+    def test_student_can_search_other_students(self):
+        self.sign_in(STUDENT_ID)
+        page = self.client.get(reverse("student_search"))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, OTHER_STUDENT_ID)
+        self.assertContains(page, 'name="q"')
+        self.assertContains(page, 'name="course"')
+        self.assertContains(page, 'name="enrollment_status"')
+        self.assertNotContains(page, "Audit log")
+        self.assertNotContains(page, reverse("admin_edit_user", args=[OTHER_STUDENT_ID]))
+
+        filtered = self.client.get(reverse("student_search"), {"q": "Bongani"})
+        ids = [row["id"] for row in filtered.context["rows"]]
+        self.assertEqual(ids, [OTHER_STUDENT_ID])
+
+        by_course = self.client.get(reverse("student_search"), {"course": "CMPG999"})
+        self.assertEqual([row["id"] for row in by_course.context["rows"]], [OTHER_STUDENT_ID])
+
+    def test_student_search_is_not_an_admin_page(self):
+        self.sign_in(STUDENT_ID)
+        self.assertEqual(self.client.get(reverse("admin_search")).status_code, 403)
+        self.sign_in(ADMIN_ID)
+        self.assertEqual(self.client.get(reverse("student_search")).status_code, 403)
+        self.sign_in(LECTURER_ID)
+        self.assertEqual(self.client.get(reverse("student_search")).status_code, 403)

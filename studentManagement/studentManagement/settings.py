@@ -47,13 +47,11 @@ AUTH_USER_MODEL = 'Students.User'
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard_redirect'
 LOGOUT_REDIRECT_URL = 'login'
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-# FR03: sign the user out after 30 minutes without a request.
-# Each request starts the 30 minutes again. Closing the browser ends the cookie too.
+# FR03: 30 minutes with no requests, and closing the browser, ends the session.
 SESSION_COOKIE_AGE = 1800
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # The admin dashboard runs archive_expired at most once a day when this is on.
 # The test runner turns it off so a test never deletes rows by opening the dashboard.

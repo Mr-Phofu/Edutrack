@@ -54,6 +54,10 @@ class LoginForm(BootstrapFormMixin, AuthenticationForm):
         if getattr(user, "is_archived", False):
             raise ValidationError("This account has been archived and cannot sign in.", code="archived")
 
+    def get_invalid_login_error(self):
+        # Same sentence for a bad user id and a bad password.
+        return ValidationError("password or user id is incorrect", code="invalid_login")
+
     def clean(self):
         username = self.cleaned_data.get("username")
         password = self.cleaned_data.get("password")
@@ -140,8 +144,13 @@ class CreateUserForm(BootstrapFormMixin, forms.Form):
             # The ID must fit the role (S student, A admin, L lecture)
             if not is_valid_user_id_for_role(user_id, role):
                 self.add_error("user_id", id_rule_text_for_role(role))
-            elif User.objects.filter(username=user_id).exists():
-                self.add_error("user_id", "That User ID is already in use.")
+            elif (
+                User.objects.filter(username=user_id).exists()
+                or Student.objects.filter(student_number=user_id).exists()
+                or Admin.objects.filter(employee_id=user_id).exists()
+                or Lecture.objects.filter(employee_id=user_id).exists()
+            ):
+                self.add_error("user_id", "User ID is already in use.")
 
         if role == User.ROLE_STUDENT:
             dob = cleaned.get("date_of_birth")
