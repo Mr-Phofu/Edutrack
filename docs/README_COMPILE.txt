@@ -1,3 +1,5 @@
+pdflatex SRS-SDD-coverage.tex twice from the docs folder.
+
 Compile the EduTrack meeting briefing (LaTeX)
 ==============================================
 

@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from ..audit import log_action
 from ..decorators import admin_required
+from ..retention import maybe_run_auto_archive
 from ..forms import AllocateCourseForm, CourseForm, CreateUserForm, EditCourseForm, ForcePasswordChangeForm
 from ..reports import institutional_report
 from ..utils import DEFAULT_PASSWORD
@@ -19,6 +20,8 @@ from ..models import Admin, AssessmentMark, Attendance, AuditLog, Course, Enroll
 
 @admin_required
 def admin_dashboard(request):
+    # Once a day, and only when AUTO_ARCHIVE is on. Tests leave it off.
+    maybe_run_auto_archive()
     overview = institutional_report()
     context = {
         "student_count": Student.objects.filter(user__is_archived=False).count(),

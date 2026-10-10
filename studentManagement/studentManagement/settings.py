@@ -49,6 +49,16 @@ LOGIN_REDIRECT_URL = 'dashboard_redirect'
 LOGOUT_REDIRECT_URL = 'login'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# FR03: sign the user out after 30 minutes without a request.
+# Each request starts the 30 minutes again. Closing the browser ends the cookie too.
+SESSION_COOKIE_AGE = 1800
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+
+# The admin dashboard runs archive_expired at most once a day when this is on.
+# The test runner turns it off so a test never deletes rows by opening the dashboard.
+AUTO_ARCHIVE = True
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',  # Added WhiteNoise to serve static files in production
@@ -117,6 +127,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # Real runs (runserver, gunicorn, seed commands) keep Django's default PBKDF2 hasher.
 if 'test' in sys.argv:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+    AUTO_ARCHIVE = False
 
 # Password reset e-mails are printed to the console during development.
 # Replace EMAIL_BACKEND with a real SMTP backend before going live.

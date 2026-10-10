@@ -4,6 +4,7 @@ from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
 from phonenumber_field.modelfields import PhoneNumberField
 
 from .utils import (
@@ -38,6 +39,8 @@ class User(AbstractUser):
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, blank=True, db_index=True)
     is_archived = models.BooleanField(default=False, db_index=True)
     archived_at = models.DateTimeField(null=True, blank=True)
+    # Wrong passwords in a row. Reset on a successful sign-in. Three locks the account.
+    failed_login_attempts = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         verbose_name = "user"
@@ -214,6 +217,7 @@ class Course(models.Model):
     max_capacity = models.PositiveIntegerField(default=500)
     is_archived = models.BooleanField(default=False, db_index=True)
     archived_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:
         indexes = [
@@ -394,6 +398,8 @@ class AuditLog(models.Model):
     ACTION_COURSE_ASSIGN = "course_assign"
     ACTION_ENROLMENT_ADD = "enrolment_add"
     ACTION_ENROLMENT_REMOVE = "enrolment_remove"
+    ACTION_ATTENDANCE_SAVE = "attendance_save"
+    ACTION_CONDUCT_LOG = "conduct_log"
     ACTION_CHOICES = [
         (ACTION_LOGIN, "Sign-in"),
         (ACTION_LOGOUT, "Sign-out"),
@@ -413,6 +419,8 @@ class AuditLog(models.Model):
         (ACTION_COURSE_ASSIGN, "Course assigned"),
         (ACTION_ENROLMENT_ADD, "Enrolment added"),
         (ACTION_ENROLMENT_REMOVE, "Enrolment removed"),
+        (ACTION_ATTENDANCE_SAVE, "Attendance saved"),
+        (ACTION_CONDUCT_LOG, "Conduct logged"),
     ]
 
     timestamp = models.DateTimeField(auto_now_add=True, db_index=True)

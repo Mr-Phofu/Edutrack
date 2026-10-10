@@ -35,4 +35,21 @@ document.addEventListener("DOMContentLoaded", function () {
     var modal = document.getElementById(marker.dataset.autoOpenModal);
     if (modal) bootstrap.Modal.getOrCreateInstance(modal).show();
   });
+
+  // Matches SESSION_COOKIE_AGE. The server session is what actually ends the login.
+  var signOutForm = document.getElementById("signOutForm");
+  if (signOutForm) {
+    var idleMs = 30 * 60 * 1000;
+    var idleTimer = null;
+    function resetIdle() {
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(function () {
+        signOutForm.submit();
+      }, idleMs);
+    }
+    ["click", "keydown", "mousemove"].forEach(function (name) {
+      document.addEventListener(name, resetIdle, { passive: true });
+    });
+    resetIdle();
+  }
 });

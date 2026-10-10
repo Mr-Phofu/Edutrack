@@ -1,0 +1,87 @@
+\documentclass{article}
+\usepackage[a4paper,landscape,margin=1.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{tabularray}
+\NewDocumentCommand{\UnbreakCell}{+m}{%
+  \minipage[t]{\hsize}%
+    \small\raggedright
+    \setlength{\parindent}{0pt}%
+    \setlength{\parskip}{0pt}%
+    \vspace*{3pt}%
+    #1\par
+    \vspace{2pt}%
+  \endminipage
+}
+\SetTblrInner{hlines={wd=0.6pt},vlines={wd=0.6pt},hline{2}={wd=1pt},rowhead=1,stretch=0,rowsep=0pt,colsep=4pt,cells={cmd=\UnbreakCell},row{1}={font=\small\bfseries,bg=black!12}}
+\SetTblrOuter{label=none,entry=none}
+\SetTblrTemplate{caption}{empty}
+\SetTblrTemplate{capcont}{empty}
+\SetTblrTemplate{contfoot}{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.4em}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries EduTrack --- Test Cases\par}
+\vspace{0.3em}
+{\large Group 4, CMPG224\par}
+\vspace{0.3em}
+Phelokazi Ntaka (51516160), Sandile Buthelezi (55282652), Karabo Phofu (55834639), Lesibana Legodi (55877354), Kyere Ephraim (45274452)\par
+\vspace{0.3em}
+10 October 2026. Run by: left blank for the tester.\par
+\end{center}
+These cases follow the SRS and SDD section 5.3, checked against the app we are handing in. Demo password is Password123!. User IDs are A0010001 (admin), L0010002 (lecturer) and S2104938 (student). Actual Output is blank unless the row says Not built or Partial.
+\clearpage
+\begin{longtblr}{colspec={X[0.55,l,t] X[0.7,l,t] X[1.3,l,t] X[1.7,l,t] X[2.1,l,t] X[0.7,l,t]}}
+\textbf{Feature} & \textbf{Test Case ID} & \textbf{Test Description} & \textbf{Input Data} & \textbf{Expected Output} & \textbf{Actual Output/Pass/Fail} \\
+\#F1 & TCID1.1 & Sign in with the demo admin. & /login/ User ID A0010001, password Password123!, then Sign in. & We get in, but the next page is /password/change/. It says we are still on the default password. SRS FR01 is the sign-in requirement. &  \\
+\#F1 & TCID1.2 & Sign out. & On that page click Sign out and confirm. Same account A0010001. & Message says You have been signed out. We are back on Sign in. The password is still Password123!. &  \\
+\#F1 & TCID1.3 & Try a wrong password. & User ID A0010001, password WrongPass1!, Sign in. & We stay on Sign in. The admin panel does not open. &  \\
+\#F1 & TCID1.4 & Change the default password. Do this after 1.1 to 1.3. & Sign in as A0010001 again. On /password/change/ type CampusAdmin1! in New password and Confirm new password. & Your password has been changed. Then we land on /admin-panel/. Run seed\_demo if you need Password123! back on this account. &  \\
+\#F1 & TCID1.5 & Use Forgot password. & From Sign in, open Forgot password? Type User ID A0010001 and submit. Page is /password/forgot/. & It says a reset link was sent if that User ID is registered. The link is printed in the server window, not a real mailbox. &  \\
+\#F2 & TCID2.1 & See if 3 bad sign-ins lock the account. & A0010001 with a wrong password, three times in a row. & UC02 says the account locks and further tries stop. The deactivated wording in the use case should show. & Not built \\
+\#F3 & TCID3.1 & Leave a signed-in page sitting for 30 minutes. & Stay on /admin-panel/ for 30 minutes and do not click anything. & SRS FR03 says we are signed out on our own and sent back to Sign in. & Not built \\
+\#F4 & TCID4.1 & Admin creates a lecturer and leaves the User ID blank. & Signed in as A0010001. /admin-panel/users/create/ Role Lecturer, first name Thabo, last name Mokoena. User ID blank, password blank. & The new User ID starts with L and then 7 digits, same as the first app. The message says the account was created with the default password. &  \\
+\#F4 & TCID4.2 & Create a student the same way. & Role Student, first name Lerato, last name Dlamini. User ID blank, password blank. & The User ID starts with S and then 7 digits. SDD 5.3 asked for an integer user\_id. We kept the letter plus 7 digits from the first app. & Partial \\
+\#F4 & TCID4.3 & Create an admin with a blank User ID. & Role Admin, first name Nomsa, last name Khumalo. User ID blank, password blank. & The User ID starts with A and then 7 digits. &  \\
+\#F5 & TCID5.1 & Student tries the admin panel. & Sign in as S2104938 (change Password123! if the change page shows). Open /admin-panel/. & Access denied. The SRS calls this person a Student. &  \\
+\#F5 & TCID5.2 & Lecturer tries the user list. & L0010002 opens /admin-panel/users/. & Access denied. A lecturer is not the administrator. &  \\
+\#F5 & TCID5.3 & Admin opens the panel. & A0010001, after the password change, opens /admin-panel/. & The admin home loads. &  \\
+\#F5 & TCID5.4 & Read the role names on the screen. & On the user list, look at the role shown for A0010001, L0010002 and S2104938. & The SRS decision table says Administrator, Lecturer and Student. SDD 5.3 stored admin, staff and manager. Our screens still say Admin and Lecture, which is what the first app used. & Partial \\
+\#F6 & TCID6.1 & Edit a user's name. & A0010001 opens the edit page for the lecturer from TCID4.1. Change the first name to Theo. Save. & The list shows Theo. The User ID does not change. SRS FR04 covers editing an account. &  \\
+\#F6 & TCID6.2 & Deactivate that user. & On the user list, deactivate Theo's account. Then try to sign in as Theo with Password123!. & The row stays in the list. SDD 5.3 is\_active is off. He cannot sign in. Delete is a different button. &  \\
+\#F6 & TCID6.3 & Delete a user we just made. & Delete Nomsa from TCID4.3. Do not delete A0010001. & That account is gone from the list. &  \\
+\#F6 & TCID6.4 & Student edits a phone number. & S2104938 opens /student/profile/. Type a phone number and save. & The page says the profile was saved. User ID stays S2104938. SDD 5.3 calls the field phone. Our field is phone\_number. The form just says phone. & Partial \\
+\#F7 & TCID7.1 & Add a course. & /admin-panel/courses/create/ Course code cmpg224, name Software Engineering, credits 16. Save. & Created course CMPG224. The code is saved in capitals and it shows on the course list. SDD 5.3 fields used here are course\_code, course\_name, credits and max\_capacity. &  \\
+\#F7 & TCID7.2 & Enrol the demo student on that course. & /admin-panel/courses/allocate/ Course CMPG224, student S2104938. Save. (S2104938 is already on DEMO111 and DEMO121 from seed\_demo.) & Enrolled S2104938 in CMPG224. We do not type the date. The first app stored enrollment\_date. SDD 5.3 spells it enrolment\_date. & Partial \\
+\#F7 & TCID7.3 & Student opens module registration. & S2104938 opens /student/modules/. & The registration page loads. DEMO111 and DEMO121 are already on this student from seed\_demo. &  \\
+\#F8 & TCID8.1 & Lecturer enters a score. & Sign in as L0010002 (change Password123! if asked). /lecturer/marks/ Student S2104938, assessment Test 1 on DEMO111, Score 74. Save mark. & Saved 74\% for S2104938 in Test 1. SDD 5.3 and the first Grade table both call this score. date\_recorded is filled in by the system. &  \\
+\#F8 & TCID8.2 & Try a score above 100. & Same mark page. S2104938, Test 1, Score 101. Save mark. & The score is rejected. Nothing over 100 is stored. The saved mark stays 74 if 8.1 was done. &  \\
+\#F8 & TCID8.3 & Student opens a published mark. & S2104938 goes to /student/marks/ (My Grades). Look at Introduction to Web Development, Assignment 1. & Assignment 1 is on the page. The demo seed score is 82\%. The column on this page says Mark. &  \\
+\#F9 & TCID9.1 & Hide a mark, then look as the student. & L0010002 opens /lecturer/publish/. On DEMO121 Quiz, click Unpublish. Then S2104938 opens My Grades again. & Lecturer sees Unpublished for Quiz in DEMO121. Student does not see Quiz. This is UC03, publish marks. &  \\
+\#F10 & TCID10.1 & Mark attendance Absent, then Present. & L0010002 opens /lecturer/courses/DEMO111/attendance/. For S2104938 pick Absent and Save attendance. Open it again, pick Present, save again. & Both saves say Attendance saved for DEMO111. On /student/attendance/ that date ends up as Present. SDD 5.3 fields are class\_date and status. &  \\
+\#F10 & TCID10.2 & Look at Late and Excused. & On the same attendance page, open the status list. & SRS UC05 names Present and Absent. The list also has Late and Excused. We left those in. & Partial \\
+\#F11 & TCID11.1 & Log a conduct entry. & L0010002 opens /lecturer/conduct/. Student S2104938, points -5, description Left the lab early. Save entry. & Message says Logged -5 points for S2104938 and the line shows on /student/conduct/. SDD 5.3 stores incident\_date, description and action\_taken. The date is filled in for us. &  \\
+\#F11 & TCID11.2 & Admin downloads the conduct CSV. & A0010001 opens /admin-panel/conduct/ and uses the export. & A CSV file downloads with the conduct rows. &  \\
+\#F12 & TCID12.1 & Delete the extra course. & A0010001 opens the course list and deletes CMPG224 from TCID7.1. Leave DEMO111 and DEMO121. & CMPG224 is gone. SRS FR08 is delete a record. The two demo courses are still there. &  \\
+\#F13 & TCID13.1 & Admin searches for a student. & A0010001 opens /admin-panel/search/. Search text S2104938. Look under Students. & Demo Student comes up, User ID S2104938. &  \\
+\#F13 & TCID13.2 & Lecturer searches their own class. & L0010002 opens /lecturer/search/. Search text S2104938. & S2104938 is in the results. This lecturer teaches DEMO111 and DEMO121, and the student is on both. &  \\
+\#F13 & TCID13.3 & Student tries to search other students. & Signed in as S2104938. Look for a search page. Also try /admin-panel/search/. & SRS FR09 says a student can search other students. The student menu has no search, and the admin search page is refused. & Not built \\
+\#F14 & TCID14.1 & Open the student transcript. & S2104938 opens /student/transcript/. & Academic Transcript lists DEMO111 and DEMO121. There is a Print Transcript button. SRS FR10. &  \\
+\#F14 & TCID14.2 & Check where distinction starts. & Compare a 75\% course on the transcript with the badge on /student/report/. & On the transcript, 75\% and above is a distinction. The report badge only starts at 80\%. & Partial \\
+\#F15 & TCID15.1 & Archive a course by hand. & A0010001 creates course ARCH101 (name Archive Trial, credits 8), then opens /admin-panel/archive/. Switch to courses, show live ones, and archive ARCH101. Leave A0010001 alone. & Message says ARCH101 was archived. The record was not deleted. It still sits in the database with the archive flag on. &  \\
+\#F15 & TCID15.2 & See if old records archive themselves after 3 to 5 years. & Leave a user or a course sitting. Do not click Archive. & SRS FR11 says the record should archive on its own after 3 to 5 years. & Not built \\
+\#F16 & TCID16.1 & Open the admin report for one course. & A0010001 opens /admin-panel/reports/ and picks course DEMO111. & The report shows Introduction to Web Development. The filters on the page are Department and Course. &  \\
+\#F16 & TCID16.2 & Filter that report by a from date and a to date. & /admin-panel/reports/ Look for From and To date boxes. & SRS FR12 says we should be able to limit the report to a date range. & Not built \\
+\#F17 & TCID17.1 & Export marks to CSV. & A0010001 opens /admin-panel/export/csv/. What do you want to export? Marks. Download. & A file marks.csv downloads. The header has Score, which is the SDD 5.3 name. S2104938 is in the rows. SRS FR13. &  \\
+\#F18 & TCID18.1 & Export the student report to PDF from the page. & S2104938 opens /student/report/. Click Export to PDF. & Export to PDF downloads the Academic Report. It is printed from the browser page. SRS FR14 asked for a PDF. & Partial \\
+\#F19 & TCID19.1 & Open lecturer analytics. & L0010002 opens /lecturer/analytics/. & Charts show for the lecturer's own courses, DEMO111 and DEMO121. SRS FR15. &  \\
+\#F20 & TCID20.1 & Check the audit log after creating a user. & After TCID4.1, A0010001 opens /admin-panel/audit-log/. & There is a User created row for the new L id. The person who did it is A0010001. SRS FR05. &  \\
+\#F20 & TCID20.2 & Look for attendance and conduct in that log. & After TCID10.1 and TCID11.1, scroll /admin-panel/audit-log/ for those saves. & SRS FR05 wants an audit row and a timestamp when attendance or conduct is saved. Those two actions are not in the log. & Not built \\
+\#F21 & TCID21.1 & See how the password is stored. & In the database, open the user row for A0010001 and read the password column. Do this after seed\_demo, before anyone changes the password. & Password123! is not written out in the column. SRS says bcrypt or something as strong. Django stores a PBKDF2 hash. SDD 5.3 calls the column password\_hash. We kept Django's password column. & Partial \\
+\#F22 & TCID22.1 & Check admin and lecturer fields from SDD 5.3. & Edit A0010001 and L0010002 on the user screens. & employee\_id is the User ID (A0010001 and L0010002). The admin has an office\_number list. The lecturer has a department. &  \\
+\#F22 & TCID22.2 & Check the student number. & Open S2104938 on the student edit screen. & student\_number is S2104938. SDD 5.3 wanted an integer user\_id. This is the first app's format, one letter and 7 digits. & Partial \\
+\#F22 & TCID22.3 & Check the mark row from SDD 5.3. & After TCID8.1, look at the saved Test 1 mark for S2104938. & score is 74. date\_recorded is set. The first app had this on Grade.score. We still store score. &  \\
+\end{longtblr}
+\end{document}

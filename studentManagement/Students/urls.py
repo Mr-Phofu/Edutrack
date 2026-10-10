@@ -40,6 +40,7 @@ urlpatterns = [
     path("student/transcript/", student_views.academic_transcript, name="student_transcript"),
     path("student/modules/", student_views.module_registration, name="student_module_registration"),
     path("student/profile/", student_views.student_profile, name="student_profile"),
+    path("student/search/", search_views.student_search, name="student_search"),
     path("student/conduct/", conduct_views.student_conduct_record, name="student_conduct_record"),
     # Lecturer pages
     path("lecturer/roster/", lecturer_views.roster_view, name="lecturer_roster"),

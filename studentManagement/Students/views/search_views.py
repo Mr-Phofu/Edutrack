@@ -4,17 +4,19 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
-from ..decorators import admin_or_lecturer_required
-from ..forms import SearchForm
-from ..models import User
+from ..decorators import admin_or_lecturer_required, student_required
+from ..forms import SearchForm, StudentSearchForm
+from ..models import Course, User
 from ..search import (
     ENTITY_COURSE,
     ENTITY_LECTURER,
     ENTITY_STUDENT,
     course_result_rows,
+    directory_rows,
     lecturer_result_rows,
     search_courses,
     search_lecturers,
+    search_student_directory,
     search_students,
     student_result_rows,
     visible_courses,
@@ -67,5 +69,32 @@ def admin_search(request):
             "querystring": querystring,
             "is_admin": request.user.role == User.ROLE_ADMIN,
             "search_url_name": request.resolver_match.url_name,
+        },
+    )
+
+
+@login_required
+@student_required
+@require_GET
+def student_search(request):
+    """Students look up other students. No audit log and no admin actions."""
+    courses = Course.objects.filter(is_archived=False).order_by("course_code")
+    form = StudentSearchForm(request.GET or None, courses=courses)
+    rows = []
+    page_obj = None
+    querystring = ""
+    if form.is_valid() or not form.is_bound:
+        filters = form.cleaned_data if form.is_valid() else {}
+        queryset = search_student_directory(filters)
+        page_obj, querystring = paginate(request, queryset, SEARCH_PAGE_SIZE)
+        rows = directory_rows(page_obj)
+    return render(
+        request,
+        "search/student_search.html",
+        {
+            "form": form,
+            "rows": rows,
+            "page_obj": page_obj,
+            "querystring": querystring,
         },
     )

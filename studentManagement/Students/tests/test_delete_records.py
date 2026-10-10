@@ -131,10 +131,9 @@ class DeleteStudentTests(DeleteRecordsBase):
         response = self.client.get(reverse("admin_edit_student", args=[STUDENT_ID]))
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
         self.assertContains(response, reverse("admin_delete_student", args=[STUDENT_ID]))
-        self.assertContains(
-            response,
-            "onclick=\"return confirm('Are you sure? Deleting this student removes their enrolments, marks, attendance and conduct entries.');\"",
-        )
+        self.assertContains(response, 'id="deleteStudentModal"')
+        self.assertContains(response, "Are you sure you want to delete this student")
+        self.assertNotContains(response, "return confirm(")
         self.assertContains(response, "Delete student")
 
     def test_edit_page_shows_confirm_banner_after_unconfirmed_post(self):
@@ -219,10 +218,9 @@ class DeleteAssessmentTests(DeleteRecordsBase):
         response = self.client.get(reverse("lecturer_mark_entry"))
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
         self.assertContains(response, reverse("lecturer_delete_assessment", args=[self.assessment.pk]))
-        self.assertContains(
-            response,
-            "onclick=\"return confirm('Are you sure? Deleting this assessment also deletes every mark recorded for it.');\"",
-        )
+        self.assertContains(response, "Are you sure you want to delete this assessment")
+        self.assertContains(response, 'name="confirm" value="yes"')
+        self.assertNotContains(response, "return confirm(")
 
     def test_mark_entry_shows_confirm_banner_after_unconfirmed_post(self):
         self.sign_in(LECTURER_ID)

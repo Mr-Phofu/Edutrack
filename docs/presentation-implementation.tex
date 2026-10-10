@@ -1,0 +1,650 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,landscape,margin=1.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{url}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.15em,itemsep=0.15em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\setlength{\emergencystretch}{3em}
+\raggedright
+\urlstyle{tt}
+
+% File and code names. Underscores print as themselves.
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+
+\begin{document}
+
+\section*{EduTrack implementation}
+Group 4 presentation notes. Compile with pdf\LaTeX{} in Overleaf (run it once; there is no table of contents).
+The app is \code{EduTrack-Project/studentManagement}.
+From that folder run \code{python manage.py seed_demo}, then \code{python manage.py runserver}, and open \url{http://127.0.0.1:8000/login/}.
+
+Demo accounts from \code{seed_demo.py}. Password for all three: \code{Password123!}.
+The first sign-in goes to \code{/password/change/} before any other page.
+
+\begin{tabular}{@{}ll@{}}
+\toprule
+Role & User ID \\
+\midrule
+Admin & \code{A0010001} \\
+Lecturer & \code{L0010002} \\
+Student & \code{S2104938} \\
+\bottomrule
+\end{tabular}
+
+\section{What we built now}
+
+\subsection*{What it is}
+EduTrack is a Django student-information app with three roles: admin, lecturer, and student.
+People sign in with a User ID, land on a home page for that role, and can change a default password, reset a forgotten one, and sign out.
+
+Students see marks, attendance, an academic report, a transcript, module registration, a profile, and their conduct record.
+Lecturers keep a class roster, add assessments, enter marks, take attendance, publish marks, log conduct, export a marksheet, and open course analytics.
+Admins create and edit users, run the course catalogue, allocate a course, search, read the audit log, archive or restore by hand, open an institutional report, and export CSV.
+
+Still not built, and we will not demo these as done: a 30-minute idle logout, a lock after 3 failed sign-ins, search for the student role, a date range on the summary report, and an automatic archive after 3--5 years.
+Admin and lecturer search is already in. Manual archive at \code{/admin-panel/archive/} is finished. The automatic age-based job is not.
+
+\subsection*{Where the files are}
+The Django project is \code{EduTrack-Project/studentManagement}.
+The app package is \code{Students/}. Screens live in \code{edutrack/templates}.
+In \code{studentManagement/settings.py}, \code{AUTH_USER_MODEL} is \code{Students.User}, and the database is SQLite at \code{studentManagement/db.sqlite3}.
+
+\subsection*{What to say}
+Group 4 built EduTrack as a Django site with an admin, a lecturer, and a student.
+Each person signs in with a User ID: \code{A0010001}, \code{L0010002}, or \code{S2104938}, and the shared demo password is \code{Password123!}.
+The first time you sign in, the site sends you to \code{/password/change/} and you pick a new password before the home page opens.
+A student then sees marks, attendance, a report, and a transcript.
+A lecturer can take the register and enter marks.
+An admin can manage users, courses, the audit log, and a manual archive.
+We still do not have a 30-minute idle logout, a lock after three failed sign-ins, search for a student, a date range on the report, or an automatic 3-to-5-year archive, so we will leave those out of the demo.
+
+\subsection*{Show this}
+\url{http://127.0.0.1:8000/login/} after \code{python manage.py seed_demo}.
+
+\section{Plain HTML files}
+
+\subsection*{What it is}
+Before the Django templates, Group 4 kept static HTML you can open in a browser with no server.
+\code{Feature Tracker} has one \code{plain-html} folder per feature.
+\code{FrontEnd Boostrap Prototype} (that spelling is the folder name) holds the earlier landing page, the sign-in page, and a single long preview of the app shell.
+\code{preview.html} is a sketch of the shell. It is not one Django route.
+\code{student-performance-sample.json} in the analytics folder is sample chart data, not a screen.
+
+\subsection*{Where the files are}
+\code{Feature Tracker/<feature>/plain-html/}, plus
+\code{FrontEnd Boostrap Prototype/landing/index.html},
+\code{FrontEnd Boostrap Prototype/landing/login.html}, and
+\code{FrontEnd Boostrap Prototype/preview.html}.
+
+\subsection*{Auth and passwords}
+{\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{6.6cm} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+HTML draft & Screen & Template and view & URL \\
+\midrule
+\code{FR01-login-signout/plain-html/login.html} & Sign in & \code{auth/login.html}, \code{login_view} & \code{/login/} \\
+\code{login-error.html} (same folder) & Sign in, error & same template and view & \code{/login/} \\
+\code{signout-modal.html} & Sign-out confirm & shell in \code{base.html}, \code{logout_view} & POST \code{/logout/} \\
+\code{EXTRA-forced-password-change/plain-html/force-password-change.html} & Change password & \code{auth/force_password_change.html}, \code{force_password_change} & \code{/password/change/} \\
+\code{EXTRA-password-reset/plain-html/forgot-password.html} & Forgot password & \code{auth/forgot_password.html}, \code{forgot_password} & \code{/password/forgot/} \\
+\code{forgot-password-done.html} & Check your e-mail & \code{auth/forgot_password_done.html}, \code{password_reset_done} & \code{/password/forgot/done/} \\
+\code{reset-password-complete.html} & Password changed & \code{auth/reset_password_done.html}, \code{password_reset_complete} & \code{/password/reset/complete/} \\
+\code{FrontEnd Boostrap Prototype/landing/index.html} & Landing & \code{auth/landing.html}, \code{home} & \code{/} \\
+\code{landing/login.html} & Earlier sign-in draft & \code{auth/login.html}, \code{login_view} & \code{/login/} \\
+\bottomrule
+\end{tabularx}
+}
+
+\subsection*{Role homes, accounts, courses}
+{\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{6.6cm} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+HTML draft & Screen & Template and view & URL \\
+\midrule
+\code{FR02-.../admin-dashboard.html} and \code{FR15-.../admin-analytics.html} & Admin dashboard & \code{analytics/dashboard.html}, \code{admin_dashboard} & \code{/admin-panel/} \\
+\code{FR02-.../lecturer-dashboard.html} & Class roster & \code{teachers/list.html}, \code{roster_view} & \code{/lecturer/roster/} \\
+\code{student-dashboard.html} and \code{student-dashboard-charts.html} & Student dashboard & \code{analytics/dashboard.html}, \code{student_dashboard} & \code{/student/dashboard/} \\
+\code{FR04-.../user-list.html} & User accounts & \code{accounts/user_list.html}, \code{admin_user_list} & \code{/admin-panel/users/} \\
+\code{create-user.html} and \code{FR06-.../add-student.html} & Create user & \code{students/registration.html}, \code{create_user} & \code{/admin-panel/users/create/} \\
+\code{FR04-.../user-edit.html} & Edit user & \code{accounts/user_edit.html}, \code{admin_edit_user} & \code{/admin-panel/users/<id>/edit/} \\
+\code{EXTRA-course-catalog/plain-html/course-catalog.html} & Academics & \code{courses/catalog.html}, \code{course_list} & \code{/admin-panel/courses/} \\
+\code{FR07-.../edit-course.html} & Edit course & \code{courses/edit.html}, \code{edit_course_view} & \code{/admin-panel/courses/<code>/edit/} \\
+\code{EXTRA-course-allocation/plain-html/allocate-course.html} & Allocate course & \code{teachers/assign_course.html}, \code{allocate_course_view} & \code{/admin-panel/courses/allocate/} \\
+\code{FR08-.../course-delete-confirm.html} & Delete course & \code{courses/catalog.html}, \code{delete_course_view} & catalogue with \code{confirm_delete} \\
+\bottomrule
+\end{tabularx}
+}
+
+\noindent The \code{FR02}, \code{FR04}, \code{FR06}, \code{FR07}, and \code{FR08} prefixes are the Feature Tracker folders
+\code{FR02-role-based-access}, \code{FR04-admin-user-accounts}, \code{FR06-add-domain-records},
+\code{FR07-edit-domain-records}, and \code{FR08-delete-with-confirmation}.
+
+\subsection*{Students, grades, attendance}
+{\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{7.2cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+HTML draft & Screen & Template and view & URL \\
+\midrule
+\code{FR07-.../edit-student.html} & Edit student & \code{students/edit_student.html}, \code{admin_edit_student} & \code{/admin-panel/students/<number>/edit/} \\
+\code{FR08-.../delete-student-confirm.html} & Delete confirm & same template, \code{admin_delete_student} & edit URL with \code{confirm_delete} \\
+\code{FR07-.../student-profile.html} & My profile & \code{students/profile.html}, \code{student_profile} & \code{/student/profile/} \\
+\code{EXTRA-module-registration/plain-html/module-registration.html} & Modules & \code{courses/module_registration.html}, \code{module_registration} & \code{/student/modules/} \\
+\code{FR10-.../student-marks.html} & My grades & \code{grades/performance.html}, \code{student_grades} & \code{/student/marks/} \\
+\code{FR07-.../mark-entry.html} & Assessments & \code{grades/entry_grid.html}, \code{mark_entry_view} & \code{/lecturer/marks/} \\
+bulk-mark-entry HTML files (six CMPG samples plus \code{bulk-mark-entry-errors.html}) & Bulk marks & \code{grades/bulk_mark_entry.html}, \code{bulk_mark_entry} & \code{/lecturer/courses/<course>/assessments/<id>/marks/} \\
+\code{FR08-.../delete-assessment-confirm.html} & Delete assessment & \code{grades/entry_grid.html}, \code{lecturer_delete_assessment} & \code{/lecturer/marks/?confirm_delete=} \\
+\code{EXTRA-publish-marks/plain-html/publish-marks.html} & Publish marks & \code{grades/publish.html}, \code{lecturer_publish_marks} & \code{/lecturer/publish/} \\
+\code{attendance-register-cmpg111.html} and \code{attendance-register-cmpg221.html} & Mark attendance & \code{attendance/mark_register.html}, \code{mark_attendance} & \code{/lecturer/courses/<course>/attendance/} \\
+\code{FR15-.../student-attendance.html} & Student attendance & \code{attendance/history.html}, \code{attendance_list} & \code{/student/attendance/} \\
+\bottomrule
+\end{tabularx}
+}
+
+\noindent Bulk-mark drafts, all in \code{FR07-edit-domain-records/plain-html/}:
+\code{bulk-mark-entry-cmpg111-test-1.html},
+\code{bulk-mark-entry-cmpg111-assignment-1.html},
+\code{bulk-mark-entry-cmpg111-final-exam.html},
+\code{bulk-mark-entry-cmpg221-quiz.html},
+\code{bulk-mark-entry-cmpg221-project.html},
+\code{bulk-mark-entry-cmpg221-exam.html},
+\code{bulk-mark-entry-errors.html}.
+Attendance drafts are in \code{EXTRA-attendance-register/plain-html/}.
+\code{FR10} is \code{FR10-student-marks-transcripts}. \code{FR15} is \code{FR15-attendance-performance-analytics}.
+
+\subsection*{Search, reports, archive, conduct}
+{\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{6.4cm} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.5cm}@{}}
+\toprule
+HTML draft & Screen & Template and view & URL \\
+\midrule
+\code{FR09-.../roster.html} and \code{roster-search-results.html} & Class roster & \code{teachers/list.html}, \code{roster_view} & \code{/lecturer/roster/} \\
+\code{FR09-.../system-search.html} & Search records & \code{search/system_search.html}, \code{admin_search} & \code{/admin-panel/search/} \\
+\code{FR05-audit-log/plain-html/audit-log.html} & Audit log & \code{audit/log.html}, \code{admin_audit_log} & \code{/admin-panel/audit-log/} \\
+\code{FR11-.../archive-management.html} & Data archive & \code{admin/archive.html}, \code{admin_archive} & \code{/admin-panel/archive/} \\
+\code{institutional-report.html} and \code{admin-report-pdf.html} & Institutional report & \code{reports/institutional.html}, \code{admin_reports} & \code{/admin-panel/reports/} \\
+\code{student-report.html} and \code{student-report-pdf.html} & Academic report & \code{reports/student_report.html}, \code{student_report} & \code{/student/report/} \\
+\code{FR10-.../student-transcript.html} & Transcript & \code{reports/academic_transcript.html}, \code{academic_transcript} & \code{/student/transcript/} \\
+\code{FR13-.../admin-csv-export.html} & Export CSV & \code{reports/export_csv.html}, \code{admin_export_csv} & \code{/admin-panel/export/csv/} \\
+\code{FR13-.../marksheet-export.html} & Marksheet file & no page template, \code{export_marksheet_csv} & \code{/lecturer/courses/<course>/marksheet.csv} \\
+\code{FR15-.../lecturer-analytics.html} & Course analytics & \code{analytics/lecturer.html}, \code{lecturer_analytics} & \code{/lecturer/analytics/} \\
+\code{EXTRA-conduct-log/plain-html/conduct-log.html} & Conduct log & \code{disciplinary/incident_form.html}, \code{conduct_log_view} & \code{/lecturer/conduct/} \\
+\code{FR16-.../disciplinary-history.html} & Disciplinary history & \code{disciplinary/history.html}, \code{admin_conduct_history} & \code{/admin-panel/conduct/} \\
+\code{FR16-.../my-conduct-record.html} & My conduct record & \code{disciplinary/history.html}, \code{student_conduct_record} & \code{/student/conduct/} \\
+\bottomrule
+\end{tabularx}
+}
+
+\noindent \code{FR09} is \code{FR09-search-with-filters}. \code{FR11} is \code{FR11-data-retention-archiving}.
+\code{FR12} is \code{FR12-summary-reports}. \code{FR13} is \code{FR13-csv-export}. \code{FR14} is \code{FR14-pdf-export}.
+\code{FR16} is \code{FR16-export-disciplinary-history}.
+The PDF HTML files are print layouts of the same report pages.
+
+\subsection*{What to say}
+The plain HTML sits in Feature Tracker, with one \code{plain-html} folder for each feature, and in FrontEnd Boostrap Prototype for the landing page and sign-in.
+You can double-click those files and the browser draws them with no Django running.
+The Feature Tracker copies are saved pictures of the screens, filled with sample names.
+The prototype landing and login are the earlier static versions of \code{/} and \code{/login/}.
+When we show a screen, we open the HTML file first, then the same URL in the running app, so you can see the draft and the live page side by side.
+\code{preview.html} in the prototype folder is one long static shell, so we treat it as a sketch, not as a single route.
+
+\subsection*{Show this}
+\code{Feature Tracker/FR01-login-signout/plain-html/login.html} next to \url{http://127.0.0.1:8000/login/}.
+
+\section{Templates}
+
+\subsection*{What it is}
+The live pages are Django templates. \code{settings.py} loads them from \code{edutrack/templates}.
+A template is the HTML draft with Django tags, so one file serves every user.
+\code{base.html} is the shell. \code{components/} holds the nav and the page links.
+\code{403.html} and \code{403_csrf.html} sit next to \code{base.html} for a blocked role or a failed form token.
+
+\subsection*{Where the files are}
+\code{EduTrack-Project/studentManagement/edutrack/templates/}.
+
+{\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm} X@{}}
+\toprule
+Folder & Screens \\
+\midrule
+\code{auth/} & \code{landing.html}, \code{login.html}, \code{force_password_change.html}, \code{forgot_password.html}, \code{forgot_password_done.html}, \code{reset_password.html}, \code{reset_password_done.html}, plus the password-reset e-mail text files \\
+\code{accounts/} & \code{user_list.html}, \code{user_edit.html} \\
+\code{students/} & \code{registration.html} (create user), \code{edit_student.html}, \code{profile.html} \\
+\code{courses/} & \code{catalog.html}, \code{edit.html}, \code{module_registration.html} \\
+\code{teachers/} & \code{list.html} (roster), \code{assign_course.html} \\
+\code{grades/} & \code{performance.html}, \code{entry_grid.html}, \code{bulk_mark_entry.html}, \code{publish.html} \\
+\code{attendance/} & \code{history.html}, \code{mark_register.html} \\
+\code{reports/} & \code{student_report.html}, \code{academic_transcript.html}, \code{institutional.html}, \code{export_csv.html} \\
+\code{analytics/} & \code{dashboard.html} (admin and student homes), \code{lecturer.html} \\
+\code{search/} & \code{system_search.html} \\
+\code{audit/} & \code{log.html} \\
+\code{admin/} & \code{archive.html} \\
+\code{disciplinary/} & \code{incident_form.html}, \code{history.html} \\
+\code{components/} & \code{_nav_links.html}, \code{_pagination.html} \\
+\bottomrule
+\end{tabularx}
+}
+
+\subsection*{What to say}
+The HTML drafts became the files under \code{edutrack/templates}.
+Django fills those files when a view runs, which is why the live page shows the signed-in person and the demo courses instead of the sample names in the HTML file.
+We grouped them the way the site is grouped: auth, accounts, courses, grades, attendance, reports, and the admin tools.
+\code{base.html} is the frame around every signed-in page, and the nav partial decides which links each role sees.
+The admin dashboard and the student dashboard share \code{analytics/dashboard.html}; the view passes different data.
+The conduct history page is one template used by both the admin list and the student record.
+
+\subsection*{Show this}
+\code{edutrack/templates/auth/login.html} and \code{edutrack/templates/base.html}.
+
+\section{Views}
+
+\subsection*{What it is}
+A view is the Python function that checks the role, reads or saves the database, and picks a template.
+They live in the \code{Students/views/} package.
+\code{views/__init__.py} re-exports the public functions so \code{Students/urls.py} can import them from one place.
+
+\subsection*{Where the files are}
+\code{EduTrack-Project/studentManagement/Students/views/}.
+
+\subsection*{What to say}
+Each screen you click is a function in \code{Students/views}.
+The package is split by job: sign-in, the admin home and courses, user admin, the student pages, the lecturer pages, then search, analytics, reports, conduct, CSV export, the audit log, and archive.
+\code{urls.py} points a path at one of those functions.
+If a lecturer opens a student-only URL, the decorator sends them away.
+When we open a file in this folder, the function name is what the URL calls, and the render line is the template from the templates section.
+
+\subsection*{Show this}
+\code{Students/views/}, starting with \code{auth_views.py}.
+
+\subsection{\texttt{auth\_views.py}}
+Sign-in, sign-out, the role redirect, and the public password reset.
+\code{home} is \code{/}.
+\code{login_view} is \code{/login/}.
+\code{logout_view} is POST \code{/logout/}.
+\code{dashboard_redirect} is \code{/dashboard/}.
+\code{forgot_password} is \code{/password/forgot/}.
+\code{password_reset_done} is \code{/password/forgot/done/}.
+\code{password_reset_confirm} is \code{/password/reset/<uid>/<token>/}.
+\code{password_reset_complete} is \code{/password/reset/complete/}.
+After a good sign-in, the redirect sends an admin to \code{/admin-panel/}, a lecturer to \code{/lecturer/roster/}, and a student to \code{/student/dashboard/}.
+
+\subsection{\texttt{admin\_views.py}}
+\code{admin_dashboard} is \code{/admin-panel/}.
+\code{create_user} is \code{/admin-panel/users/create/}.
+\code{force_password_change} is \code{/password/change/} for every role that still has \code{Password123!}.
+\code{course_list} is \code{/admin-panel/courses/}.
+\code{create_course_view} is \code{/admin-panel/courses/create/}.
+\code{edit_course_view} is \code{/admin-panel/courses/<course>/edit/}.
+\code{allocate_course_view} is \code{/admin-panel/courses/allocate/}.
+\code{delete_course_view} is \code{/admin-panel/courses/<course>/delete/}.
+
+\subsection{\texttt{user\_admin\_views.py}}
+\code{admin_user_list} is \code{/admin-panel/users/}.
+\code{admin_edit_user} is \code{/admin-panel/users/<id>/edit/}.
+\code{admin_toggle_active} is \code{/admin-panel/users/<id>/active/}.
+\code{admin_delete_user} is \code{/admin-panel/users/<id>/delete/}.
+\code{admin_reset_password} is \code{/admin-panel/users/<id>/reset-password/}.
+\code{admin_edit_student} is \code{/admin-panel/students/<number>/edit/}.
+\code{admin_delete_student} is \code{/admin-panel/students/<number>/delete/}.
+
+\subsection{\texttt{student\_views.py}}
+\code{student_dashboard} is \code{/student/dashboard/}.
+\code{student_performance_json} is \code{/student/performance.json}.
+\code{student_grades} is \code{/student/marks/}.
+\code{attendance_list} is \code{/student/attendance/}.
+\code{student_report} is \code{/student/report/}.
+\code{academic_transcript} is \code{/student/transcript/}.
+\code{module_registration} is \code{/student/modules/}.
+\code{student_profile} is \code{/student/profile/}.
+
+\subsection{\texttt{lecturer\_views.py}}
+\code{roster_view} is \code{/lecturer/roster/}.
+\code{assessment_create_view} is \code{/lecturer/assessments/new/}.
+\code{lecturer_delete_assessment} is \code{/lecturer/assessments/<id>/delete/}.
+\code{mark_entry_view} is \code{/lecturer/marks/}.
+\code{bulk_mark_entry} is \code{/lecturer/courses/<course>/assessments/<id>/marks/}.
+\code{mark_attendance} is \code{/lecturer/courses/<course>/attendance/}.
+\code{export_marksheet_csv} is \code{/lecturer/courses/<course>/marksheet.csv}.
+\code{conduct_log_view} is \code{/lecturer/conduct/}.
+\code{lecturer_publish_marks} is \code{/lecturer/publish/}.
+
+\subsection{\texttt{search\_views.py}}
+\code{admin_search} serves both \code{/admin-panel/search/} and \code{/lecturer/search/}.
+A lecturer only sees their own courses. A student cannot open either URL.
+
+\subsection{\texttt{analytics\_views.py}}
+\code{lecturer_analytics} serves \code{/lecturer/analytics/}.
+The admin and student chart homes are \code{admin_dashboard} and \code{student_dashboard}, which both render \code{analytics/dashboard.html}.
+
+\subsection{\texttt{report\_views.py}}
+\code{admin_reports} serves \code{/admin-panel/reports/}.
+Filters on that page are department and course. There is no from/to date.
+
+\subsection{\texttt{conduct\_views.py}}
+\code{admin_conduct_history} is \code{/admin-panel/conduct/}.
+\code{admin_conduct_export} is \code{/admin-panel/conduct/export.csv}.
+\code{student_conduct_record} is \code{/student/conduct/}.
+
+\subsection{\texttt{export\_views.py}}
+\code{admin_export_csv} serves \code{/admin-panel/export/csv/}.
+With no dataset query it shows the page. With dataset set to users, enrolments, attendance, or marks, it returns the CSV.
+
+\subsection{\texttt{audit\_views.py}}
+\code{admin_audit_log} serves \code{/admin-panel/audit-log/}.
+
+\subsection{\texttt{archive\_views.py}}
+\code{admin_archive} is \code{/admin-panel/archive/}.
+\code{admin_archive_user} is \code{/admin-panel/users/<id>/archive/}.
+\code{admin_archive_course} is \code{/admin-panel/courses/<course>/archive/}.
+This is the manual flag. It does not archive a row because it is 3--5 years old.
+
+\section{Models}
+
+\subsection*{What it is}
+\code{Students/models.py} is the database shape.
+\code{User} extends Django's user. The login name is the User ID: \code{A}, \code{L}, or \code{S}, then 7 digits.
+That value is \code{username}. A \code{user_id} property returns the same string. It is not a separate integer column.
+
+\subsection*{Where the files are}
+\code{Students/models.py}. The table is SQLite at \code{studentManagement/db.sqlite3}.
+\code{AUTH_USER_MODEL = Students.User} in \code{studentManagement/settings.py}.
+
+\subsection*{Classes and the SDD fields we kept}
+{\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm} X >{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+Class & What it stores & Field to point at \\
+\midrule
+\code{User} & Role, \code{username} as the User ID, archive flags & \code{username} \\
+\code{Admin} & Admin profile. Primary key is the employee ID (\code{A} + 7 digits). Office. & \code{employee_id} \\
+\code{Lecture} & Lecturer profile. The class name in code is \code{Lecture}. Primary key \code{L} + 7 digits. Department. & \code{employee_id} \\
+\code{Student} & Student profile. Primary key \code{S} + 7 digits. Phone, date of birth, enrolment status. & \code{student_number} \\
+\code{Course} & Code, name, credits, capacity, lecturer, archive flag & \code{course_code} \\
+\code{Enrollment} & Student in a course & \code{enrollment_date} \\
+\code{Assessment} & One test, assignment, or exam, with a weight and a published flag & \code{weight} \\
+\code{AssessmentMark} & One student's result for one assessment & \code{score} \\
+\code{Attendance} & One class session. Status is P, L, A, or E. & \code{class_date}, \code{status} \\
+\code{DisciplinaryHistory} & One conduct entry, points and a description & \code{incident_date} \\
+\code{AuditLog} & Who did what. Rows are append-only. & \code{action}, \code{timestamp} \\
+\bottomrule
+\end{tabularx}
+}
+
+\subsection*{What to say}
+Open \code{Students/models.py} and start at \code{User}.
+The User ID is the username: \code{A}, \code{L}, or \code{S}, plus 7 digits, for example \code{A0010001}.
+It is not an integer \code{user_id}.
+Admins and lecturers keep that same ID on \code{employee_id}, and the lecturer class is called \code{Lecture} in the file.
+A student keeps it on \code{student_number}.
+A mark is the field \code{score} on \code{AssessmentMark}, a percentage out of 100.
+An enrolment stores \code{enrollment_date}. Attendance stores \code{class_date} and \code{status}. A conduct row stores \code{incident_date}.
+The database is the SQLite file next to the project, and Django is told to use \code{Students.User} as the account model.
+
+\subsection*{Show this}
+\code{Students/models.py} at \code{class AssessmentMark} (\code{score}) and \code{class Enrollment} (\code{enrollment_date}).
+
+\section{URLs}
+
+\subsection*{What it is}
+\code{studentManagement/urls.py} is the front door.
+It mounts Django's own admin at \code{/admin/} and includes \code{Students/urls.py} at the site root, so every path in the app file is a path on the site.
+
+\subsection*{Where the files are}
+\code{studentManagement/urls.py} has \code{path('admin/', admin.site.urls)} and \code{path('', include('Students.urls'))}.
+\code{Students/urls.py} holds the app paths.
+
+\subsection*{Groups}
+Auth: \code{/}, \code{/login/}, \code{/logout/}, \code{/dashboard/}, \code{/password/change/}, \code{/password/forgot/}, \code{/password/forgot/done/}, \code{/password/reset/<uid>/<token>/}, \code{/password/reset/complete/}.
+
+Student: \code{/student/dashboard/}, \code{/student/performance.json}, \code{/student/marks/}, \code{/student/attendance/}, \code{/student/report/}, \code{/student/transcript/}, \code{/student/modules/}, \code{/student/profile/}, \code{/student/conduct/}.
+
+Lecturer: \code{/lecturer/roster/}, \code{/lecturer/assessments/new/}, \code{/lecturer/assessments/<id>/delete/}, \code{/lecturer/marks/}, \code{/lecturer/courses/<course>/assessments/<id>/marks/}, \code{/lecturer/courses/<course>/attendance/}, \code{/lecturer/courses/<course>/marksheet.csv}, \code{/lecturer/conduct/}, \code{/lecturer/search/}, \code{/lecturer/analytics/}, \code{/lecturer/publish/}.
+
+Admin: \code{/admin-panel/} and everything under it --- users, search, audit log, archive, reports, conduct, CSV export, and courses.
+
+The demo admin is also a Django superuser, so \code{A0010001} can open \code{/admin/} after the password change.
+That is Django's admin site, separate from \code{/admin-panel/}.
+
+\subsection*{What to say}
+\code{studentManagement/urls.py} is only a few lines.
+It sends \code{/admin/} to Django's built-in admin, and it includes \code{Students/urls.py} for the rest of the site.
+Inside \code{Students/urls.py} the paths are grouped: auth at the top, then \code{/student/}, then \code{/lecturer/}, then \code{/admin-panel/}.
+The name on each path is what a template uses when it builds a link, so if a button breaks we look here for the name and the function.
+A student URL will not serve a lecturer page, because the view checks the role before it renders.
+
+\subsection*{Show this}
+\code{studentManagement/urls.py}, then the four comment blocks in \code{Students/urls.py}.
+
+\section{Forms}
+
+\subsection*{What it is}
+\code{Students/forms.py} checks the input before a view saves it.
+\code{BootstrapFormMixin} puts the Bootstrap class on each field.
+There is no separate delete form: delete actions post a confirmation from the page.
+
+\subsection*{Where the files are}
+\code{Students/forms.py}.
+
+{\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}p{4.4cm} X@{}}
+\toprule
+Form & View & URL \\
+\midrule
+\code{LoginForm} & \code{login_view} & \code{/login/} \\
+\code{ForgotPasswordForm} & \code{forgot_password} & \code{/password/forgot/} \\
+\code{ResetPasswordForm} & \code{password_reset_confirm} & \code{/password/reset/<uid>/<token>/} \\
+\code{ForcePasswordChangeForm} & \code{force_password_change} & \code{/password/change/} \\
+\code{CreateUserForm} & \code{create_user} & \code{/admin-panel/users/create/} \\
+\code{EditUserForm} & \code{admin_edit_user} & \code{/admin-panel/users/<id>/edit/} \\
+\code{EditStudentForm} & \code{admin_edit_student} & \code{/admin-panel/students/<number>/edit/} \\
+\code{CourseForm} & \code{course_list}, \code{create_course_view} & \code{/admin-panel/courses/} and \code{/create/} \\
+\code{EditCourseForm} & \code{edit_course_view} & \code{/admin-panel/courses/<course>/edit/} \\
+\code{AllocateCourseForm} & \code{allocate_course_view} & \code{/admin-panel/courses/allocate/} \\
+\code{StudentProfileForm} & \code{student_profile} & \code{/student/profile/} \\
+\code{AssessmentForm} & \code{assessment_create_view} & \code{/lecturer/assessments/new/} \\
+\code{MarkEntryForm} & \code{mark_entry_view} & \code{/lecturer/marks/} \\
+\code{BulkMarkEntryForm} & \code{bulk_mark_entry} & \code{/lecturer/courses/<course>/assessments/<id>/marks/} \\
+\code{AttendanceRegisterForm} & \code{mark_attendance} & \code{/lecturer/courses/<course>/attendance/} \\
+\code{ConductLogForm} & \code{conduct_log_view} & \code{/lecturer/conduct/} \\
+\code{SearchForm} & \code{admin_search} & \code{/admin-panel/search/} and \code{/lecturer/search/} \\
+\code{AuditLogFilterForm} & \code{admin_audit_log} & \code{/admin-panel/audit-log/} \\
+\code{ConductFilterForm} & \code{admin_conduct_history}, \code{admin_conduct_export} & \code{/admin-panel/conduct/} \\
+\bottomrule
+\end{tabularx}
+}
+
+\subsection*{What to say}
+Forms live in \code{Students/forms.py}.
+The sign-in page uses \code{LoginForm}, which only accepts an ID shaped like \code{S} or \code{A} or \code{L} plus 7 digits.
+Creating a person uses \code{CreateUserForm}. If the admin leaves the password blank, the account gets \code{Password123!} and the person must change it.
+Lecturers post marks through \code{MarkEntryForm} or \code{BulkMarkEntryForm}, and the register is \code{AttendanceRegisterForm}.
+Search, the audit log, and the conduct list use filter forms on the query string.
+The view named in the table is the one that builds the form and, when it is valid, writes the row.
+
+\subsection*{Show this}
+\code{Students/forms.py} at \code{class LoginForm} and \code{class MarkEntryForm} (the mark field on the form is \code{score}).
+
+\section{Utils}
+
+\subsection*{What it is}
+\code{Students/utils.py} holds the shared rules: how an ID is built, how a percentage becomes a level or a distinction, and how attendance is counted.
+Marks in this file are percentages. There is no GPA and there are no A--F letters.
+
+\subsection*{Where the files are}
+\code{Students/utils.py}.
+
+\subsection*{ID generation}
+Patterns are \code{S} + 7 digits, \code{A} + 7 digits, and \code{L} + 7 digits, matched in full
+(\code{S2104938}, \code{A0010001}, \code{L0010002}).
+\code{generate_student_number} and \code{generate_staff_id} build a random 7-digit tail and skip any ID already stored.
+\code{generate_user_id_for_role} picks student, admin, or lecturer.
+The default password constant in this file is \code{Password123!}.
+
+\subsection*{Marks and distinction}
+\code{DISTINCTION_MIN} is 75.
+\code{is_distinction}, \code{mark_outcome}, and \code{overall_standing} use 75, and the transcript prints that standing (Distinction / Cum Laude from 75).
+\code{REPORT_DISTINCTION_MIN} is 80. The academic report badge uses 80, which is achievement level 7.
+Pass is 50. A supplementary band is 40--49. Below 40 is a fail.
+\code{weighted_average} skips assessments that have no mark yet and rescales the weights that do have marks.
+\code{course_mark_summary} collects one student's scores for one course.
+
+\subsection*{Attendance percentage}
+\code{attendance_percentage} is (present + late) / (present + late + absent), as a percentage.
+Excused sessions are left out of both the top and the bottom.
+\code{ATTENDANCE_SUB_MINIMUM} is 80.
+\code{attendance_summary} reports the counts, the percentage, and whether the student meets that 80.
+
+The same file also has conduct helpers (start at 100, clamp between 0 and 100).
+The talk above is the ID, mark, and attendance code that is actually in \code{utils.py}.
+
+\subsection*{What to say}
+\code{utils.py} is where the ID rule lives: \code{A}, \code{L}, or \code{S}, then exactly 7 digits, and the generator will not hand out an ID that is already taken.
+Marks are percentages.
+On the transcript, distinction starts at 75 percent, and that is the constant \code{DISTINCTION_MIN}.
+On the academic report, the distinction badge starts at 80 percent, and that is \code{REPORT_DISTINCTION_MIN}.
+Attendance percentage counts present and late over present, late, and absent, and an excused class is left out.
+The attendance sub-minimum in this file is 80 percent.
+If someone asks where a rule is calculated, this is the file, and the views call it rather than redoing the sum.
+
+\subsection*{Show this}
+\code{Students/utils.py} at \code{STUDENT_ID_PATTERN} and at \code{DISTINCTION_MIN} / \code{REPORT_DISTINCTION_MIN}.
+
+\section{Tests}
+
+\subsection*{What it is}
+Automated tests for the app. They live in \code{Students/tests/}.
+\code{helpers.py} builds signed-in admin, lecturer, and student accounts for the other files. It is not a feature test by itself.
+
+\subsection*{Where the files are}
+\code{EduTrack-Project/studentManagement/Students/tests/}.
+From the \code{studentManagement} folder run \code{python manage.py test Students}.
+
+{\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.4cm} X@{}}
+\toprule
+File & What it covers \\
+\midrule
+\code{test_core.py} & ID shape, achievement levels, weighted average, attendance, conduct score, who may open which home, role redirects, \code{seed_demo}, and that the real templates render \\
+\code{test_admin_portal.py} & ID rules and the create-user view \\
+\code{test_user_management.py} & User list, edit, deactivate, delete, and admin password reset \\
+\code{test_password_change.py} & Forced password change and the middleware that sends people to \code{/password/change/} \\
+\code{test_password_reset.py} & Forgot-password and the token reset \\
+\code{test_student_portal.py} & Academic transcript and module registration \\
+\code{test_lecturer_portal.py} & Bulk mark entry, the attendance register, and the CSV marksheet \\
+\code{test_publish_marks.py} & Publishing and unpublishing marks, and that students only see published work \\
+\code{test_domain_records.py} & Admin edits of a student and a course, and the student profile page \\
+\code{test_delete_records.py} & Delete student and delete assessment, with the confirmation step \\
+\code{test_search.py} & Admin and lecturer search with filters; a lecturer only sees their courses \\
+\code{test_audit.py} & Audit rows are written, and the admin log can be filtered \\
+\code{test_archive.py} & Manual archive and restore; an archived account cannot sign in \\
+\code{test_analytics.py} & Lecturer analytics and the admin dashboard figures \\
+\code{test_institutional_report.py} & The admin institutional report \\
+\code{test_admin_exports.py} & Admin CSV exports \\
+\code{test_conduct_history.py} & Disciplinary history list and its CSV \\
+\code{test_seed_bulk.py} & The bulk seed command and a search over that data \\
+\bottomrule
+\end{tabularx}
+}
+
+\subsection*{What to say}
+The tests are in \code{Students/tests}, one file per area, and \code{helpers.py} only builds the accounts the others log in as.
+\code{test_core.py} covers the ID rule, the mark bands, attendance, and whether each role lands on the right home.
+The portal files cover the student transcript, the lecturer register and bulk marks, and the admin user screens.
+Search, audit, archive, reports, exports, and conduct each have their own file.
+From the \code{studentManagement} folder we run \code{python manage.py test Students}.
+A failure names the file and the test, so we open that file rather than reading every assertion in the talk.
+
+\subsection*{Show this}
+The folder \code{Students/tests/}, then run \code{python manage.py test Students} if there is time.
+
+\section{Seed commands}
+
+\subsection*{What it is}
+Two management commands fill the database. Run both from \code{EduTrack-Project/studentManagement}.
+
+\subsection*{Where the files are}
+\code{Students/management/commands/seed_demo.py} and \code{Students/management/commands/seed_bulk.py}.
+
+\subsection*{\texttt{seed\_demo}}
+Creates or updates three accounts and two courses.
+Password for every demo account is \code{Password123!}.
+Because that is the default password, the first sign-in goes to \code{/password/change/}.
+
+\begin{quote}
+\code{python manage.py seed_demo}\\
+\code{python manage.py seed_demo --reset}
+\end{quote}
+
+\code{--reset} deletes the demo courses \code{DEMO111} and \code{DEMO121} and the three demo users, then creates them again.
+Every run also deletes old demo usernames if they are still in the database:
+\code{421049381}, \code{42104938}, \code{20010001}, \code{30010002}.
+
+{\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Role & User ID & Name & What else \\
+\midrule
+Admin & \code{A0010001} & Demo Admin & Also a Django superuser \\
+Lecturer & \code{L0010002} & Demo Lecturer & Teaches \code{DEMO111} and \code{DEMO121} \\
+Student & \code{S2104938} & Demo Student & Enrolled in both \\
+\bottomrule
+\end{tabular}
+}
+
+\code{DEMO111} is Introduction to Web Development (Test 1 at 68, Assignment 1 at 82, Final Exam not marked yet).
+\code{DEMO121} is Databases Fundamentals (Quiz 45, Project 52) and its attendance pattern sits under the 80 percent sub-minimum.
+Two conduct entries are stored for the demo student (minus 10 and minus 15).
+
+\subsection*{\texttt{seed\_bulk}}
+Builds a large set for search checks.
+It does not use \code{Password123!}, so these accounts are not sent to the forced password page.
+
+\begin{quote}
+\code{python manage.py seed_bulk}\\
+\code{python manage.py seed_bulk --clear}
+\end{quote}
+
+Password: \texttt{BulkSeed\#2026}. First name on every generated user: \code{BulkSeed}.
+
+{\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Records & IDs \\
+\midrule
+500 students & \code{S8000000}--\code{S8000499} \\
+10 lecturers & \code{L8000000}--\code{L8000009} \\
+20 courses & \code{BLK101}--\code{BLK120} \\
+\bottomrule
+\end{tabular}
+}
+
+Each student is enrolled in 3 of those courses, with a Test 1 (weight 40) and an Exam (weight 60), scores between 35 and 95, and three attendance rows.
+\code{--clear} deletes only \code{BLK*} courses and users whose first name is \code{BulkSeed}.
+
+\subsection*{What to say}
+If the database is empty, we run \code{python manage.py seed_demo} inside \code{studentManagement}.
+That writes admin \code{A0010001}, lecturer \code{L0010002}, and student \code{S2104938}, all with password \code{Password123!}, plus courses \code{DEMO111} and \code{DEMO121}.
+The first login for those three opens \code{/password/change/}.
+\code{python manage.py seed_demo --reset} wipes those demo rows and writes them again, and it also removes the old numeric demo IDs if they are still there.
+\code{python manage.py seed_bulk} is the big set: 500 students from \code{S8000000} to \code{S8000499}, 10 lecturers from \code{L8000000} to \code{L8000009}, and courses \code{BLK101} to \code{BLK120}, with password \texttt{BulkSeed\#2026}.
+\code{--clear} removes only that bulk set.
+
+\subsection*{Show this}
+\code{Students/management/commands/seed_demo.py} at \code{ADMIN_ID}, \code{LECTURER_ID}, \code{STUDENT_ID}, and \code{DEMO_PASSWORD}.
+
+\section{If we only have about five minutes}
+Open these parts in this order. Leave the rest for questions.
+\begin{enumerate}
+\item Part 1. Browser on \url{http://127.0.0.1:8000/login/}. Sign in as \code{S2104938} with \code{Password123!}, set a new password on \code{/password/change/}, and show the student dashboard. Say the five gaps in one sentence and do not click them.
+\item Part 3. Open \code{edutrack/templates/auth/login.html} beside the live sign-in page.
+\item Part 5. Open \code{Students/models.py} and point at \code{score}, \code{enrollment_date}, and the User ID on \code{username}.
+\item Part 6. Open \code{Students/urls.py} and show the auth, student, lecturer, and admin groups.
+\item Stop. If the login fails because the database is empty, run the \code{seed_demo} command from Part 10 first, then go back to step 1.
+\end{enumerate}
+
+\end{document}

@@ -644,7 +644,8 @@ class RealTemplateTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Every school process, in one place.")
         self.assertContains(response, reverse("login"))
-        self.assertContains(response, ">Login</a>")
+        self.assertContains(response, ">Sign in</a>")
+        self.assertEqual(response.content.decode().lower().count(">sign in</a>"), 1)
         self.assertNotContains(response, 'name="username"')
 
     def test_every_page_renders_for_its_role(self):
@@ -675,10 +676,9 @@ class RealTemplateTests(TestCase):
         response = self.client.get(reverse("course_list"))
         delete_url = reverse("admin_delete_course", args=["DEMO111"])
         self.assertContains(response, 'action="%s"' % delete_url)
-        self.assertContains(
-            response,
-            "onclick=\"return confirm('Are you sure? Deleting this course removes associated marks and attendance.');\"",
-        )
+        self.assertContains(response, "Are you sure you want to delete this course")
+        self.assertContains(response, 'id="delete-course-DEMO111"')
+        self.assertNotContains(response, "return confirm(")
         self.assertContains(response, "Delete Course")
 
     def test_deleting_course_from_the_page_cascades_marks_and_attendance(self):
