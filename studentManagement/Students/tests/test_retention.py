@@ -70,38 +70,56 @@ class ArchiveExpiredTests(LoggedInMixin, TestCase):
             incident_date=timezone.localdate() - timedelta(days=365 * 6)
         )
 
-    def test_command_archives_then_deletes_records_older_than_five_years(self):
+    def test_command_archives_old_rows_and_leaves_a_new_user(self):
         out = StringIO()
         call_command("archive_expired", stdout=out)
         text = out.getvalue()
-        self.assertIn("Archived 1 user", text)
-        self.assertIn("then deleted 1 user", text)
-        self.assertIn("Archived 1 user(s) and 1 course", text)
+        self.assertIn("Archived 1 user(s) and 1 course(s).", text)
+        self.assertIn("Deleted 0 user(s)", text)
 
+        old_user = User.objects.get(username=OLD_STUDENT)
+        self.assertTrue(old_user.is_archived)
+        self.assertTrue(Course.objects.get(pk="OLD101").is_archived)
+        recent = User.objects.get(username=RECENT_STUDENT)
+        self.assertTrue(User.objects.filter(username=RECENT_STUDENT).exists())
+        self.assertFalse(recent.is_archived)
+        self.assertFalse(Course.objects.get(pk="NEW101").is_archived)
+        # A mark or attendance row on a young student is not deleted just because the date is old.
+        self.assertTrue(Attendance.objects.filter(status=Attendance.STATUS_ABSENT).exists())
+        self.assertTrue(Attendance.objects.filter(status=Attendance.STATUS_PRESENT).exists())
+        self.assertTrue(AssessmentMark.objects.filter(score=Decimal("50")).exists())
+        self.assertTrue(DisciplinaryHistory.objects.exists())
+        self.assertTrue(Enrollment.objects.filter(course_id="NEW101").exists())
+
+    def test_rows_already_archived_for_five_years_are_deleted(self):
+        User.objects.filter(username=OLD_STUDENT).update(is_archived=True, archived_at=_years_ago(6))
+        Course.objects.filter(pk="OLD101").update(is_archived=True, archived_at=_years_ago(6))
+        result = archive_expired()
+        self.assertEqual(result["users_deleted"], 1)
+        self.assertEqual(result["courses_deleted"], 1)
         self.assertFalse(User.objects.filter(username=OLD_STUDENT).exists())
         self.assertFalse(Course.objects.filter(pk="OLD101").exists())
-        self.assertTrue(User.objects.filter(username=ADMIN_ID).exists())
         self.assertTrue(User.objects.filter(username=RECENT_STUDENT).exists())
         self.assertTrue(Course.objects.filter(pk="NEW101").exists())
-        self.assertFalse(Attendance.objects.filter(status=Attendance.STATUS_ABSENT).exists())
-        self.assertTrue(Attendance.objects.filter(status=Attendance.STATUS_PRESENT).exists())
-        self.assertFalse(AssessmentMark.objects.filter(score=Decimal("50")).exists())
-        self.assertFalse(DisciplinaryHistory.objects.exists())
-        self.assertTrue(Enrollment.objects.filter(course_id="NEW101").exists())
-        self.assertFalse(Enrollment.objects.filter(course_id="OLD101").exists())
 
-    def test_archive_counts_happen_before_the_delete(self):
-        result = archive_expired()
-        self.assertEqual(result["users_archived"], 1)
-        self.assertEqual(result["users_deleted"], 1)
-        self.assertEqual(result["courses_archived"], 1)
-        self.assertEqual(result["courses_deleted"], 1)
-        self.assertGreaterEqual(result["attendance_deleted"], 1)
-        self.assertGreaterEqual(result["marks_deleted"], 1)
-        self.assertGreaterEqual(result["conduct_deleted"], 1)
+    def test_last_active_admin_is_not_archived(self):
+        User.objects.filter(username=ADMIN_ID).update(date_joined=_years_ago(6))
+        archive_expired()
+        admin = User.objects.get(username=ADMIN_ID)
+        self.assertFalse(admin.is_archived)
+        self.assertTrue(admin.is_active)
+
+    def test_archive_page_runs_the_job(self):
+        self.sign_in(ADMIN_ID)
+        self.client.get(reverse("admin_archive"))
+        self.assertTrue(User.objects.get(username=OLD_STUDENT).is_archived)
+        self.assertTrue(User.objects.filter(username=RECENT_STUDENT).exists())
+        self.assertFalse(User.objects.get(username=RECENT_STUDENT).is_archived)
 
     def test_admin_dashboard_does_not_run_the_job_during_tests(self):
         self.assertTrue(self.client.login(username=ADMIN_ID, password=PASSWORD))
         self.client.get(reverse("admin_dashboard"))
         self.assertTrue(User.objects.filter(username=OLD_STUDENT).exists())
+        self.assertFalse(User.objects.get(username=OLD_STUDENT).is_archived)
         self.assertTrue(Course.objects.filter(pk="OLD101").exists())
+        self.assertFalse(Course.objects.get(pk="OLD101").is_archived)

@@ -292,7 +292,16 @@ class CreateUserViewTests(LoggedInMixin, TestCase):
         response = self.post(role="student", user_id=STUDENT_ID)
         self.assertEqual(response.status_code, 200)
         self.assertIn("user_id", response.context["form"].errors)
+        self.assertContains(response, "User ID is already in use.")
         self.assertEqual(User.objects.filter(username=STUDENT_ID).count(), 1)
+
+    def test_generate_returns_a_free_id_for_the_role(self):
+        self.sign_in(ADMIN_ID)
+        response = self.client.get(reverse("admin_generate_user_id"), {"role": "lecturer"})
+        self.assertEqual(response.status_code, 200)
+        user_id = response.json()["user_id"]
+        self.assertRegex(user_id, r"^L[0-9]{7}$")
+        self.assertFalse(User.objects.filter(username=user_id).exists())
 
     def test_blank_student_id_creates_a_valid_unique_account(self):
         self.sign_in(ADMIN_ID)
