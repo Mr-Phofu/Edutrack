@@ -20,7 +20,7 @@
           {% if field.name == "user_id" %}
           <div class="input-group">
             {{ field }}
-            <button class="btn btn-outline-secondary" type="button" id="generate-user-id">Generate</button>
+            <button class="btn btn-outline-secondary" type="button" id="generate-user-id" data-url="{% url 'admin_generate_user_id' %}">Generate</button>
           </div>
           {% else %}
           {{ field }}
@@ -30,7 +30,7 @@
         </div>
         {% endfor %}
         <div class="col-12 d-flex gap-2">
-          <button class="btn btn-primary" type="submit">Create account</button>
+          <button class="btn btn-primary" type="submit" data-please-wait>Create account</button>
           <a class="btn btn-outline-secondary" href="{% url 'admin_dashboard' %}">Cancel</a>
         </div>
       </form>
@@ -47,11 +47,12 @@
   var role = document.getElementById("id_role");
   if (!button || !input || !role) return;
   button.addEventListener("click", function () {
-    var isStudent = role.value === "student";
-    var first = isStudent ? (Math.random() < 0.5 ? "4" : "5") : (Math.random() < 0.5 ? "2" : "3");
-    var rest = "";
-    for (var i = 0; i < 7; i += 1) rest += String(Math.floor(Math.random() * 10));
-    input.value = first + rest;
+    var url = button.getAttribute("data-url") + "?role=" + encodeURIComponent(role.value);
+    fetch(url, {headers: {"Accept": "application/json"}})
+      .then(function (response) { return response.json(); })
+      .then(function (data) {
+        if (data.user_id) input.value = data.user_id;
+      });
   });
 })();
 </script>
