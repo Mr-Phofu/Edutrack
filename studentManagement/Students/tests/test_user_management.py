@@ -99,7 +99,7 @@ class UserListTests(UserManagementBase):
             self.assertEqual([row["user"].username for row in response.context["rows"]], [STUDENT_ID], text)
         response = self.client.get(self.url("admin_user_list"), {"q": "nobody-like-this"})
         self.assertEqual(len(response.context["rows"]), 0)
-        self.assertContains(response, "No accounts found.")
+        self.assertContains(response, "No records yet.")
 
     def test_filter_by_status(self):
         User.objects.filter(username=STUDENT_ID).update(is_active=False)

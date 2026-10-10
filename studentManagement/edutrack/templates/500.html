@@ -1,0 +1,32 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Something went wrong | EduTrack</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="{% static 'css/landing.css' %}">
+</head>
+<body class="auth-body">
+    <main class="auth-stage">
+        <div class="auth-card">
+            <div class="auth-grid">
+                <section class="auth-form-col">
+                    <a class="brand-link auth-centre mb-4" href="{% url 'home' %}" aria-label="EduTrack home">
+                        <span class="brand-mark auth-mark" aria-hidden="true">E</span>
+                    </a>
+                    <div class="auth-centre">
+                        <h1 class="auth-title">Something went wrong</h1>
+                        <p class="auth-subtitle">Something went wrong on our side. Go back home and try again.</p>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <a class="btn btn-primary auth-submit" href="{% url 'home' %}">Home</a>
+                    </div>
+                </section>
+                <aside class="auth-art" aria-hidden="true"></aside>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

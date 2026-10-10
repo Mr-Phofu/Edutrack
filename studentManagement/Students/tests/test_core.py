@@ -706,13 +706,15 @@ class RealTemplateTests(TestCase):
     def test_empty_states(self):
         make_student("S2104941")
         self.sign_in("S2104941")
-        for name in ("student_dashboard", "student_grades", "attendance_list", "student_report"):
+        for name in ("student_dashboard", "student_report"):
             self.assertContains(self.client.get(reverse(name)), "No enrolled courses found.", msg_prefix=name)
+        for name in ("student_grades", "attendance_list"):
+            self.assertContains(self.client.get(reverse(name)), "No records yet.", msg_prefix=name)
         self.client.logout()
 
         self.sign_in("A0010001")
         Course.objects.all().delete()
-        self.assertContains(self.client.get(reverse("course_list")), "No courses found.")
+        self.assertContains(self.client.get(reverse("course_list")), "No records yet.")
 
     def test_student_report_context_and_markup(self):
         self.sign_in("S2104938")

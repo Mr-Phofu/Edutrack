@@ -104,7 +104,7 @@ class ArchiveToggleTests(ArchiveBase):
         self.assertTrue(course.is_archived)
         catalog = self.client.get(reverse("course_list"))
         self.assertEqual(list(catalog.context["courses"]), [])
-        self.assertContains(catalog, "No courses found.")
+        self.assertContains(catalog, "No records yet.")
         self.assertFalse(search_courses({}, self.admin.user).filter(pk="CMPG111").exists())
         self.assertTrue(search_courses({"archived": "only"}, self.admin.user).filter(pk="CMPG111").exists())
 

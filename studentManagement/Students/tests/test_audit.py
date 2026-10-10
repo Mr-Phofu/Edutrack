@@ -251,7 +251,7 @@ class AuditViewerFilterTests(AuditBase):
 
         AuditLog.objects.all().delete()
         empty = self.client.get(reverse("admin_audit_log"))
-        self.assertContains(empty, "No audit entries found.")
+        self.assertContains(empty, "No records yet.")
 
 
 class AttendanceAndConductAuditTests(AuditBase):
