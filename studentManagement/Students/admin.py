@@ -41,7 +41,7 @@ class _OptionalIdOnAddMixin:
 @admin.register(Admin)
 class AdminProfileAdmin(_OptionalIdOnAddMixin, admin.ModelAdmin):
     id_field_name = "employee_id"
-    id_help_text = "Leave blank to generate an 8-digit staff ID (starts with 2 or 3)."
+    id_help_text = "Leave blank to generate an admin ID (A and 7 digits)."
     list_display = ("employee_id", "user", "office_number")
     search_fields = ("employee_id", "user__email")
 
@@ -49,7 +49,7 @@ class AdminProfileAdmin(_OptionalIdOnAddMixin, admin.ModelAdmin):
 @admin.register(Lecture)
 class LectureAdmin(_OptionalIdOnAddMixin, admin.ModelAdmin):
     id_field_name = "employee_id"
-    id_help_text = "Leave blank to generate an 8-digit staff ID (starts with 2 or 3)."
+    id_help_text = "Leave blank to generate a lecture ID (L and 7 digits)."
     list_display = ("employee_id", "user", "department")
     search_fields = ("employee_id", "user__email")
 
@@ -57,7 +57,7 @@ class LectureAdmin(_OptionalIdOnAddMixin, admin.ModelAdmin):
 @admin.register(Student)
 class StudentAdmin(_OptionalIdOnAddMixin, admin.ModelAdmin):
     id_field_name = "student_number"
-    id_help_text = "Leave blank to generate an 8-digit student number (starts with 4 or 5)."
+    id_help_text = "Leave blank to generate a student number (S and 7 digits)."
     list_display = ("student_number", "phone_number", "user", "student_email")
     search_fields = ("student_number", "phone_number", "user__email")
 
@@ -86,7 +86,7 @@ class AssessmentAdmin(admin.ModelAdmin):
 
 @admin.register(AssessmentMark)
 class AssessmentMarkAdmin(admin.ModelAdmin):
-    list_display = ("student", "assessment", "percentage", "recorded_by", "date_recorded")
+    list_display = ("student", "assessment", "score", "recorded_by", "date_recorded")
 
 
 @admin.register(Attendance)

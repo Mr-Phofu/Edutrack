@@ -55,7 +55,7 @@
             <tr>
               <td class="fw-medium">{{ assessment.name }}</td>
               <td>{{ assessment.weight }}%</td>
-              <td>{% if assessment.percentage is not None %}{{ assessment.percentage }}%{% else %}<span class="text-muted">Not marked</span>{% endif %}</td>
+              <td>{% if assessment.score is not None %}{{ assessment.score }}%{% else %}<span class="text-muted">Not marked</span>{% endif %}</td>
             </tr>
             {% endfor %}
           </tbody>

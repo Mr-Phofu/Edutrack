@@ -7,13 +7,15 @@ from django.db import models
 from phonenumber_field.modelfields import PhoneNumberField
 
 from .utils import (
+    ADMIN_ID_RULE_TEXT,
     CONDUCT_MAX_POINTS_PER_ENTRY,
-    STAFF_ID_RULE_TEXT,
+    LECTURE_ID_RULE_TEXT,
     STUDENT_ID_RULE_TEXT,
     generate_staff_id,
     generate_student_number,
     id_rule_text_for_role,
-    is_valid_staff_id,
+    is_valid_admin_id,
+    is_valid_lecture_id,
     is_valid_student_number,
     is_valid_user_id_for_role,
 )
@@ -22,10 +24,7 @@ PERCENTAGE_VALIDATORS = [MinValueValidator(Decimal("0")), MaxValueValidator(Deci
 
 
 class User(AbstractUser):
-    """
-    The login account. The username is the person's User ID, and the role
-    must match the ID: students use 4/5 IDs, lecturers and admins use 2/3 IDs.
-    """
+    # username is the User ID: S + 7 digits, A + 7 digits, or L + 7 digits.
 
     ROLE_ADMIN = "admin"
     ROLE_LECTURER = "lecturer"
@@ -55,8 +54,7 @@ class User(AbstractUser):
         return self.username
 
     def check_id_matches_role(self):
-        # A student ID cannot hold a staff role, and a staff ID cannot hold the student role.
-        # Accounts with no role (for example a plain Django superuser) are skipped.
+        # Skip accounts with no role (a plain Django superuser).
         user_id = (self.username or "").strip()
         if not self.role:
             return
@@ -125,8 +123,8 @@ class Admin(_ProfileMixin, models.Model):
     def save(self, *args, **kwargs):
         if not self.employee_id:
             self.employee_id = generate_staff_id(Admin)
-        if not is_valid_staff_id(self.employee_id):
-            raise ValidationError(STAFF_ID_RULE_TEXT)
+        if not is_valid_admin_id(self.employee_id):
+            raise ValidationError(ADMIN_ID_RULE_TEXT)
         self._link_user(self.employee_id, User.ROLE_ADMIN)
         super().save(*args, **kwargs)
 
@@ -153,8 +151,8 @@ class Lecture(_ProfileMixin, models.Model):
     def save(self, *args, **kwargs):
         if not self.employee_id:
             self.employee_id = generate_staff_id(Lecture)
-        if not is_valid_staff_id(self.employee_id):
-            raise ValidationError(STAFF_ID_RULE_TEXT)
+        if not is_valid_lecture_id(self.employee_id):
+            raise ValidationError(LECTURE_ID_RULE_TEXT)
         self._link_user(self.employee_id, User.ROLE_LECTURER)
         super().save(*args, **kwargs)
 
@@ -280,11 +278,11 @@ class Assessment(models.Model):
 
 
 class AssessmentMark(models.Model):
-    """A student's percentage mark for one assessment."""
+    """One student's score for one assessment. The score is out of 100."""
 
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="assessment_marks")
     assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="marks")
-    percentage = models.DecimalField(max_digits=5, decimal_places=2, validators=PERCENTAGE_VALIDATORS)
+    score = models.DecimalField(max_digits=5, decimal_places=2, validators=PERCENTAGE_VALIDATORS)
     recorded_by = models.ForeignKey(
         Lecture,
         on_delete=models.SET_NULL,
@@ -300,11 +298,11 @@ class AssessmentMark(models.Model):
         ]
         indexes = [
             models.Index(fields=["student"], name="students_mark_student_idx"),
-            models.Index(fields=["percentage"], name="students_mark_percentage_idx"),
+            models.Index(fields=["score"], name="students_mark_score_idx"),
         ]
 
     def __str__(self):
-        return f"{self.student.student_number} {self.assessment}: {self.percentage}%"
+        return f"{self.student.student_number} {self.assessment}: {self.score}%"
 
 
 class Attendance(models.Model):

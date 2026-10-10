@@ -22,7 +22,7 @@ from .helpers import (
     make_student,
 )
 
-UNENROLLED_ID = "42104950"
+UNENROLLED_ID = "S2104950"
 
 
 class SearchBase(LoggedInMixin, TestCase):
@@ -49,7 +49,7 @@ class SearchBase(LoggedInMixin, TestCase):
         Enrollment.objects.create(student=cls.s2, course=cls.other_course)
 
         cls.test_1 = Assessment.objects.create(course=cls.course, name="Test 1", weight=Decimal("100"))
-        AssessmentMark.objects.create(student=cls.s1, assessment=cls.test_1, percentage=Decimal("80.00"))
+        AssessmentMark.objects.create(student=cls.s1, assessment=cls.test_1, score=Decimal("80.00"))
         Attendance.objects.create(
             student=cls.s1, course=cls.course, class_date=date(2026, 3, 1), status=Attendance.STATUS_PRESENT
         )
@@ -184,7 +184,7 @@ class AdminSearchViewTests(SearchBase):
     def test_pagination_keeps_filters(self):
         extras = []
         for index in range(21):
-            extras.append(make_student(f"43000{index:03d}", first_name="Bulk", last_name=f"Person{index:03d}"))
+            extras.append(make_student(f"S{4300000 + index:07d}", first_name="Bulk", last_name=f"Person{index:03d}"))
         self.sign_in(ADMIN_ID)
         page1 = self.client.get(self.url(), {"entity": "student", "q": "Bulk"})
         self.assertEqual(len(page1.context["rows"]), 20)

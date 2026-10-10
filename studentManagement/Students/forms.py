@@ -41,8 +41,8 @@ class LoginForm(BootstrapFormMixin, AuthenticationForm):
         # Reject IDs that fit neither the student shape nor the staff shape
         if not (is_valid_student_number(user_id) or is_valid_staff_id(user_id)):
             raise ValidationError(
-                "Student IDs are 8 digits starting with 4 or 5. "
-                "Lecturer and admin IDs are 8 digits starting with 2 or 3."
+                "Student IDs start with S and 7 digits. "
+                "Admin IDs start with A. Lecture IDs start with L."
             )
         return user_id
 
@@ -58,7 +58,7 @@ class CreateUserForm(BootstrapFormMixin, forms.Form):
         label="User ID",
         max_length=20,
         required=False,
-        help_text="Leave blank to auto-generate. Students: 8 digits starting with 4 or 5. Staff: 8 digits starting with 2 or 3.",
+        help_text="Leave blank to auto-generate. Students start with S. Admins start with A. Lectures start with L. Then 7 digits.",
     )
     first_name = forms.CharField(max_length=150, required=False)
     last_name = forms.CharField(max_length=150, required=False)
@@ -107,7 +107,7 @@ class CreateUserForm(BootstrapFormMixin, forms.Form):
             cleaned["user_id"] = generate_user_id_for_role(role)
             user_id = cleaned["user_id"]
         elif role and user_id:
-            # The ID must fit the role (students 4/5, staff 2/3)
+            # The ID must fit the role (S student, A admin, L lecture)
             if not is_valid_user_id_for_role(user_id, role):
                 self.add_error("user_id", id_rule_text_for_role(role))
             elif User.objects.filter(username=user_id).exists():
@@ -160,7 +160,7 @@ class EditUserForm(BootstrapFormMixin, forms.Form):
         super().__init__(*args, **kwargs)
         self.target = target
         self.acting_user = acting_user
-        # Only offer roles that fit the ID (students 4/5, staff 2/3)
+        # Only offer roles that fit the ID (S student, A admin, L lecture)
         allowed = [
             (value, label)
             for value, label in User.ROLE_CHOICES
@@ -451,7 +451,14 @@ class AssessmentForm(BootstrapFormMixin, forms.ModelForm):
 class MarkEntryForm(BootstrapFormMixin, forms.Form):
     student_number = forms.CharField(max_length=20)
     assessment = forms.ModelChoiceField(queryset=Assessment.objects.none())
-    percentage = forms.DecimalField(min_value=0, max_value=100, max_digits=5, decimal_places=2)
+    score = forms.DecimalField(
+        label="Score",
+        min_value=0,
+        max_value=100,
+        max_digits=5,
+        decimal_places=2,
+        help_text="A percentage from 0 to 100.",
+    )
 
     def __init__(self, *args, lecturer, **kwargs):
         super().__init__(*args, **kwargs)

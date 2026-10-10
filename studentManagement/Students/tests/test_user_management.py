@@ -20,7 +20,7 @@ from .helpers import (
     make_student,
 )
 
-SECOND_ADMIN_ID = "20010009"
+SECOND_ADMIN_ID = "A0010009"
 
 
 class UserManagementBase(LoggedInMixin, TestCase):
@@ -67,8 +67,8 @@ class AccessTests(UserManagementBase):
 
     def test_unknown_user_is_a_404(self):
         self.sign_in(ADMIN_ID)
-        self.assertEqual(self.client.get(self.url("admin_edit_user", "49999999")).status_code, 404)
-        self.assertEqual(self.client.post(self.url("admin_delete_user", "49999999")).status_code, 404)
+        self.assertEqual(self.client.get(self.url("admin_edit_user", "S9999999")).status_code, 404)
+        self.assertEqual(self.client.post(self.url("admin_delete_user", "S9999999")).status_code, 404)
 
 
 class UserListTests(UserManagementBase):
@@ -110,8 +110,8 @@ class UserListTests(UserManagementBase):
         self.assertNotIn(STUDENT_ID, [row["user"].username for row in response.context["rows"]])
 
     def test_pagination_keeps_filters(self):
-        for number in range(45000000, 45000030):
-            make_student(str(number))
+        for number in range(30):
+            make_student(f"S{number:07d}")
         self.sign_in(ADMIN_ID)
         response = self.client.get(self.url("admin_user_list"), {"role": "student"})
         self.assertEqual(len(response.context["rows"]), 20)
@@ -180,7 +180,7 @@ class EditUserTests(UserManagementBase):
         self.assertNotEqual(User.objects.get(username=STUDENT_ID).first_name, "New")
 
     def test_student_cannot_become_staff(self):
-        # A student ID starts with 4 or 5, so it can never hold a staff role
+        # An S id cannot hold an admin or lecture role
         self.sign_in(ADMIN_ID)
         for role in ("admin", "lecturer"):
             response = self.post(STUDENT_ID, role=role)
@@ -198,20 +198,15 @@ class EditUserTests(UserManagementBase):
         self.assertIn("role", response.context["form"].errors)
         self.assertEqual(User.objects.get(username=LECTURER_ID).role, User.ROLE_LECTURER)
 
-    def test_lecturer_can_become_admin_and_back(self):
+    def test_lecture_id_cannot_become_admin(self):
+        # Original IDs: L is a lecture, A is an admin. The same ID cannot switch.
         self.sign_in(ADMIN_ID)
-        self.post(LECTURER_ID, role="admin", office_number="Registry")
+        response = self.post(LECTURER_ID, role="admin", office_number="Registry")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("role", response.context["form"].errors)
         user = User.objects.get(username=LECTURER_ID)
-        self.assertEqual(user.role, User.ROLE_ADMIN)
-        self.assertTrue(user.is_staff)
-        self.assertTrue(Admin.objects.filter(employee_id=LECTURER_ID, office_number="Registry").exists())
-        self.assertFalse(Lecture.objects.filter(employee_id=LECTURER_ID).exists())
-
-        self.post(LECTURER_ID, role="lecturer", department="FLAW")
-        user.refresh_from_db()
         self.assertEqual(user.role, User.ROLE_LECTURER)
-        self.assertFalse(user.is_staff)
-        self.assertEqual(Lecture.objects.get(employee_id=LECTURER_ID).department, "FLAW")
+        self.assertTrue(Lecture.objects.filter(employee_id=LECTURER_ID).exists())
         self.assertFalse(Admin.objects.filter(employee_id=LECTURER_ID).exists())
 
     def test_lecturer_with_courses_cannot_change_role(self):
@@ -246,7 +241,9 @@ class EditUserTests(UserManagementBase):
         form = EditUserForm(target=self.student.user, acting_user=self.admin.user)
         self.assertEqual([value for value, _ in form.fields["role"].choices], ["student"])
         form = EditUserForm(target=self.lecturer.user, acting_user=self.admin.user)
-        self.assertEqual(sorted(value for value, _ in form.fields["role"].choices), ["admin", "lecturer"])
+        self.assertEqual([value for value, _ in form.fields["role"].choices], ["lecturer"])
+        form = EditUserForm(target=self.admin.user, acting_user=self.lecturer.user)
+        self.assertEqual([value for value, _ in form.fields["role"].choices], ["admin"])
 
 
 class DeactivateTests(UserManagementBase):
@@ -345,7 +342,7 @@ class DeleteUserTests(UserManagementBase):
         course = Course.objects.create(course_code="CMPG111", course_name="Web", lecture=self.lecturer)
         Enrollment.objects.create(student=self.student, course=course)
         assessment = Assessment.objects.create(course=course, name="Test", weight=50)
-        AssessmentMark.objects.create(student=self.student, assessment=assessment, percentage=60)
+        AssessmentMark.objects.create(student=self.student, assessment=assessment, score=60)
         self.sign_in(ADMIN_ID)
         response = self.delete(STUDENT_ID, STUDENT_ID)
         self.assertRedirects(response, self.url("admin_user_list"), fetch_redirect_response=False)

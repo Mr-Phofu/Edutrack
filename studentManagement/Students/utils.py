@@ -12,22 +12,18 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from django.db.models import Count
 
 # ---------------------------------------------------------------------------
-# User ID rules
+# User ID rules (same shape as the original app)
 # ---------------------------------------------------------------------------
 
-# Every ID is exactly 8 digits.
-# Students: first digit 4 or 5 (for example 42104938)
-STUDENT_ID_PATTERN = re.compile(r"[45][0-9]{7}")
-# Lecturers and admins: first digit 2 or 3 (for example 20010001)
-STAFF_ID_PATTERN = re.compile(r"[23][0-9]{7}")
+# Student S + 7 digits, Admin A + 7 digits, Lecture L + 7 digits.
+STUDENT_ID_PATTERN = re.compile(r"S[0-9]{7}")
+ADMIN_ID_PATTERN = re.compile(r"A[0-9]{7}")
+LECTURE_ID_PATTERN = re.compile(r"L[0-9]{7}")
 
-STUDENT_ID_FIRST_DIGITS = ("4", "5")
-STAFF_ID_FIRST_DIGITS = ("2", "3")
-STUDENT_ID_LENGTH = 8
-STAFF_ID_LENGTH = 8
-
-STUDENT_ID_RULE_TEXT = "Student IDs must be 8 digits and start with 4 or 5."
-STAFF_ID_RULE_TEXT = "Lecturer and admin IDs must be 8 digits and start with 2 or 3."
+STUDENT_ID_RULE_TEXT = "Student IDs must start with S and have 7 digits."
+ADMIN_ID_RULE_TEXT = "Admin IDs must start with A and have 7 digits."
+LECTURE_ID_RULE_TEXT = "Lecture IDs must start with L and have 7 digits."
+STAFF_ID_RULE_TEXT = "Admin IDs start with A. Lecture IDs start with L. Both have 7 digits."
 
 # Password given to a new account when the admin does not type one.
 # The force-password-change middleware makes the person replace it on first sign-in.
@@ -35,71 +31,74 @@ DEFAULT_PASSWORD = "Password123!"
 
 
 def is_valid_student_number(user_id):
-    """Return True when the ID is 8 digits starting with 4 or 5."""
-    # Note: "\d" is avoided on purpose because it also matches non-ASCII digits.
+    """S plus 7 digits, for example S2104938."""
     return STUDENT_ID_PATTERN.fullmatch(str(user_id or "").strip()) is not None
 
 
+def is_valid_admin_id(user_id):
+    """A plus 7 digits, for example A0010001."""
+    return ADMIN_ID_PATTERN.fullmatch(str(user_id or "").strip()) is not None
+
+
+def is_valid_lecture_id(user_id):
+    """L plus 7 digits, for example L0010002."""
+    return LECTURE_ID_PATTERN.fullmatch(str(user_id or "").strip()) is not None
+
+
 def is_valid_staff_id(user_id):
-    """Return True when the ID is 8 digits starting with 2 or 3."""
-    return STAFF_ID_PATTERN.fullmatch(str(user_id or "").strip()) is not None
+    """Admin (A) or Lecture (L) id."""
+    return is_valid_admin_id(user_id) or is_valid_lecture_id(user_id)
 
 
 def is_valid_user_id_for_role(user_id, role):
-    """
-    Check that the ID shape matches the role.
-    Students need a student ID. Lecturers and admins need a staff ID.
-    """
     if role == "student":
         return is_valid_student_number(user_id)
-    if role in ("lecturer", "admin"):
-        return is_valid_staff_id(user_id)
+    if role == "admin":
+        return is_valid_admin_id(user_id)
+    if role == "lecturer":
+        return is_valid_lecture_id(user_id)
     return False
 
 
 def id_rule_text_for_role(role):
-    """Return the human-readable ID rule for a role."""
     if role == "student":
         return STUDENT_ID_RULE_TEXT
-    return STAFF_ID_RULE_TEXT
+    if role == "admin":
+        return ADMIN_ID_RULE_TEXT
+    return LECTURE_ID_RULE_TEXT
 
 
-def _generate_numeric_id(first_digits, length, already_taken):
-    # Keep picking random numbers until we find one nobody is using yet
+def _generate_prefixed_id(prefix, already_taken):
     while True:
-        candidate = random.choice(first_digits) + "".join(
-            str(random.randint(0, 9)) for _ in range(length - 1)
-        )
+        candidate = prefix + "".join(str(random.randint(0, 9)) for _ in range(7))
         if not already_taken(candidate):
             return candidate
 
 
 def generate_student_number():
-    """Create an unused 8-digit student number that starts with 4 or 5."""
-    from .models import Student, User  # imported here to avoid a circular import
+    """Unused student number: S + 7 digits."""
+    from .models import Student, User
 
-    return _generate_numeric_id(
-        STUDENT_ID_FIRST_DIGITS,
-        STUDENT_ID_LENGTH,
+    return _generate_prefixed_id(
+        "S",
         lambda value: Student.objects.filter(student_number=value).exists()
         or User.objects.filter(username=value).exists(),
     )
 
 
 def generate_staff_id(model):
-    """Create an unused 8-digit staff ID that starts with 2 or 3."""
-    from .models import User  # imported here to avoid a circular import
+    """Unused admin (A) or lecture (L) id."""
+    from .models import Admin, User
 
-    return _generate_numeric_id(
-        STAFF_ID_FIRST_DIGITS,
-        STAFF_ID_LENGTH,
+    prefix = "A" if model is Admin else "L"
+    return _generate_prefixed_id(
+        prefix,
         lambda value: model.objects.filter(employee_id=value).exists()
         or User.objects.filter(username=value).exists(),
     )
 
 
 def generate_user_id_for_role(role):
-    """Unused 8-digit ID that matches the role prefix rules."""
     from .models import Admin, Lecture
 
     if role == "student":
@@ -275,25 +274,25 @@ def course_mark_summary(student, course, published_only=True):
         marks_qs = marks_qs.filter(assessment__published=True)
         assessments_qs = assessments_qs.filter(published=True)
 
-    saved_marks = {row.assessment_id: row.percentage for row in marks_qs}
+    saved_marks = {row.assessment_id: row.score for row in marks_qs}
 
     assessment_rows = []
     marked_weight = Decimal("0")
     for assessment in assessments_qs:
-        percentage = saved_marks.get(assessment.id)
-        if percentage is not None:
+        score = saved_marks.get(assessment.id)
+        if score is not None:
             marked_weight += assessment.weight
         assessment_rows.append(
             {
                 "assessment_id": assessment.id,
                 "name": assessment.name,
                 "weight": assessment.weight,
-                "percentage": percentage,
+                "score": score,
                 "published": assessment.published,
             }
         )
 
-    final_mark = weighted_average((row["percentage"], row["weight"]) for row in assessment_rows)
+    final_mark = weighted_average((row["score"], row["weight"]) for row in assessment_rows)
     summary = describe_mark(final_mark)
     summary.update(
         {
@@ -457,7 +456,7 @@ def course_summary_to_json(summary):
             {
                 "name": row["name"],
                 "weight": to_float(row["weight"]),
-                "percentage": to_float(row["percentage"]),
+                "score": to_float(row["score"]),
             }
             for row in summary["assessments"]
         ],

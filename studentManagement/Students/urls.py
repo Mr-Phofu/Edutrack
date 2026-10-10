@@ -34,8 +34,8 @@ urlpatterns = [
     # Student pages
     path("student/dashboard/", student_views.student_dashboard, name="student_dashboard"),
     path("student/performance.json", student_views.student_performance_json, name="student_performance_json"),
-    path("student/marks/", student_views.student_marks, name="student_marks"),
-    path("student/attendance/", student_views.student_attendance, name="student_attendance"),
+    path("student/marks/", student_views.student_grades, name="student_grades"),
+    path("student/attendance/", student_views.attendance_list, name="attendance_list"),
     path("student/report/", student_views.student_report, name="student_report"),
     path("student/transcript/", student_views.academic_transcript, name="student_transcript"),
     path("student/modules/", student_views.module_registration, name="student_module_registration"),

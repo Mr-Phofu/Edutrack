@@ -146,28 +146,28 @@ def mark_entry_view(request):
     if request.method == "POST" and form.is_valid():
         student = form.cleaned_data["student"]
         assessment = form.cleaned_data["assessment"]
-        percentage = form.cleaned_data["percentage"]
+        score = form.cleaned_data["score"]
 
         existing = AssessmentMark.objects.filter(student=student, assessment=assessment).first()
-        old_value = existing.percentage if existing else None
+        old_value = existing.score if existing else None
         with transaction.atomic():
             AssessmentMark.objects.update_or_create(
                 student=student,
                 assessment=assessment,
-                defaults={"percentage": percentage, "recorded_by": lecturer},
+                defaults={"score": score, "recorded_by": lecturer},
             )
         log_action(
             request,
             AuditLog.ACTION_MARK_CREATE if old_value is None else AuditLog.ACTION_MARK_UPDATE,
             target=student,
-            details=f"{assessment.course_id} {assessment.name}: {describe_mark_change(old_value, percentage)}",
+            details=f"{assessment.course_id} {assessment.name}: {describe_mark_change(old_value, score)}",
         )
 
         # Show the student's updated final mark straight away
         summary = course_mark_summary(student, assessment.course, published_only=False)
         messages.success(
             request,
-            f"Saved {percentage}% for {student.student_number} in {assessment.name}. "
+            f"Saved {score}% for {student.student_number} in {assessment.name}. "
             f"Final mark so far: {summary['final_mark']}% "
             f"(Level {summary['level']}, {summary['outcome']}).",
         )
@@ -275,7 +275,7 @@ def bulk_mark_entry(request, course_id, assessment_id):
 
     students = _enrolled_students(course)
     existing = {
-        mark.student_id: mark.percentage for mark in AssessmentMark.objects.filter(assessment=assessment)
+        mark.student_id: mark.score for mark in AssessmentMark.objects.filter(assessment=assessment)
     }
     form = BulkMarkEntryForm(request.POST or None, students=students, existing=existing)
 
@@ -284,18 +284,18 @@ def bulk_mark_entry(request, course_id, assessment_id):
             created = updated = 0
             # All the rows are saved together, or none of them are
             with transaction.atomic():
-                for student_number, percentage in form.entered_marks().items():
+                for student_number, score in form.entered_marks().items():
                     old_value = existing.get(student_number)
                     _, was_created = AssessmentMark.objects.update_or_create(
                         student_id=student_number,
                         assessment=assessment,
-                        defaults={"percentage": percentage, "recorded_by": lecturer},
+                        defaults={"score": score, "recorded_by": lecturer},
                     )
                     if was_created:
                         created += 1
                     else:
                         updated += 1
-                    if was_created or old_value != percentage:
+                    if was_created or old_value != score:
                         log_action(
                             request,
                             AuditLog.ACTION_MARK_CREATE if was_created else AuditLog.ACTION_MARK_UPDATE,
@@ -303,7 +303,7 @@ def bulk_mark_entry(request, course_id, assessment_id):
                             target_id=student_number,
                             details=(
                                 f"{course.course_code} {assessment.name}: "
-                                f"{describe_mark_change(old_value, percentage)}"
+                                f"{describe_mark_change(old_value, score)}"
                             ),
                         )
             messages.success(
@@ -435,7 +435,7 @@ def export_marksheet_csv(request, course_id):
     assessments = list(course.assessments.order_by("id"))
     students = _enrolled_students(course)
     marks = {
-        (mark.student_id, mark.assessment_id): mark.percentage
+        (mark.student_id, mark.assessment_id): mark.score
         for mark in AssessmentMark.objects.filter(assessment__course=course)
     }
 

@@ -35,8 +35,8 @@ class AnalyticsBase(LoggedInMixin, TestCase):
         Enrollment.objects.create(student=cls.s1, course=cls.course)
         Enrollment.objects.create(student=cls.s2, course=cls.course)
         exam = Assessment.objects.create(course=cls.course, name="Exam", weight=Decimal("100"))
-        AssessmentMark.objects.create(student=cls.s1, assessment=exam, percentage=Decimal("80"))
-        AssessmentMark.objects.create(student=cls.s2, assessment=exam, percentage=Decimal("40"))
+        AssessmentMark.objects.create(student=cls.s1, assessment=exam, score=Decimal("80"))
+        AssessmentMark.objects.create(student=cls.s2, assessment=exam, score=Decimal("40"))
         Attendance.objects.create(
             student=cls.s1, course=cls.course, class_date=date(2026, 3, 1), status=Attendance.STATUS_PRESENT
         )

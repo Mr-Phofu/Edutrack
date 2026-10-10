@@ -1,6 +1,6 @@
 # EduTrack
 
-EduTrack is CMPG224 Group 4’s student information system. It is a Django web app with three signed-in portals: **admin**, **lecturer**, and **student**. You log in with an 8-digit User ID (that ID is the Django username). Marks are percentages on the South African 1–7 scale, not GPA and not A–F letters.
+EduTrack is CMPG224 Group 4’s student information system. It is a Django web app with three signed-in portals: **admin**, **lecturer**, and **student**. You log in with a User ID (that ID is the Django username): students `S` plus 7 digits, admins `A` plus 7 digits, lectures `L` plus 7 digits. Marks are stored as `score` (a percentage from 0 to 100) on the South African 1–7 scale, not GPA and not A–F letters.
 
 This repository is the group EduTrack project. SWE_G4 is the other group remote.
 
@@ -46,9 +46,9 @@ Created by `python manage.py seed_demo`. The User ID is the username.
 
 | Role     | User ID    | Password        | Lands on                 |
 |----------|------------|-----------------|--------------------------|
-| Admin    | `20010001` | `Password123!`  | `/admin-panel/`          |
-| Lecturer | `30010002` | `Password123!`  | `/lecturer/roster/`      |
-| Student  | `42104938` | `Password123!`  | `/student/dashboard/`    |
+| Admin    | `A0010001` | `Password123!`  | `/admin-panel/`          |
+| Lecturer | `L0010002` | `Password123!`  | `/lecturer/roster/`      |
+| Student  | `S2104938` | `Password123!`  | `/student/dashboard/`    |
 
 **Forced password change.** First sign-in with `Password123!` redirects to `/password/change/` until you pick a different password. That is expected. Re-run `python manage.py seed_demo` to put the default password back. `seed_demo --reset` wipes the demo users and the two demo courses (`DEMO111`, `DEMO121`) first.
 
@@ -62,7 +62,7 @@ For search / load checks (NFR01), from `studentManagement/`:
 python manage.py seed_bulk
 ```
 
-That creates students `48000000`–`48000499`, lecturers `38000000`–`38000009`, and courses `BLK101`–`BLK120`. Password is `BulkSeed#2026` (not the default, so those accounts skip the forced-change page). `--clear` removes only those generated rows.
+That creates students `S8000000`–`S8000499`, lecturers `L8000000`–`L8000009`, and courses `BLK101`–`BLK120`. Password is `BulkSeed#2026` (not the default, so those accounts skip the forced-change page). `--clear` removes only those generated rows.
 
 ## Docs for the team
 

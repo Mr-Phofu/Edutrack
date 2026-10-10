@@ -38,7 +38,7 @@ class ForgotPasswordTests(LoggedInMixin, TestCase):
         self.assertIn(STUDENT_ID, mail.outbox[0].body)
 
         mail.outbox.clear()
-        response = self.client.post(self.url, {"user_id": "49999999"})
+        response = self.client.post(self.url, {"user_id": "S9999999"})
         self.assertRedirects(response, reverse("password_reset_done"))
         self.assertEqual(len(mail.outbox), 0)
 

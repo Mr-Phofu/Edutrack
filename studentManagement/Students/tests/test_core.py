@@ -74,45 +74,45 @@ TEST_TEMPLATES = [
 
 class UserIdSchemeTests(TestCase):
     def test_student_ids_are_eight_digits_starting_with_4_or_5(self):
-        self.assertTrue(is_valid_student_number("42104938"))
-        self.assertTrue(is_valid_student_number("51234567"))
+        self.assertTrue(is_valid_student_number("S2104938"))
+        self.assertTrue(is_valid_student_number("S1234567"))
         self.assertFalse(is_valid_student_number("4210493"))  # too short
         self.assertFalse(is_valid_student_number("421049381"))  # too long (the old 9-digit shape)
-        self.assertFalse(is_valid_student_number("32104938"))  # wrong first digit
+        self.assertFalse(is_valid_student_number("L2104938"))  # wrong first digit
         self.assertFalse(is_valid_student_number("4210493a"))
 
     def test_staff_ids_are_eight_digits_starting_with_2_or_3(self):
-        self.assertTrue(is_valid_staff_id("20010001"))
-        self.assertTrue(is_valid_staff_id("30010002"))
+        self.assertTrue(is_valid_staff_id("A0010001"))
+        self.assertTrue(is_valid_staff_id("L0010002"))
         self.assertFalse(is_valid_staff_id("2001000"))
         self.assertFalse(is_valid_staff_id("200100011"))
-        self.assertFalse(is_valid_staff_id("42104938"))
+        self.assertFalse(is_valid_staff_id("S2104938"))
 
     def test_role_and_id_must_match(self):
-        self.assertTrue(is_valid_user_id_for_role("42104938", "student"))
-        self.assertTrue(is_valid_user_id_for_role("20010001", "admin"))
-        self.assertTrue(is_valid_user_id_for_role("30010002", "lecturer"))
-        self.assertFalse(is_valid_user_id_for_role("42104938", "admin"))
-        self.assertFalse(is_valid_user_id_for_role("42104938", "lecturer"))
-        self.assertFalse(is_valid_user_id_for_role("20010001", "student"))
+        self.assertTrue(is_valid_user_id_for_role("S2104938", "student"))
+        self.assertTrue(is_valid_user_id_for_role("A0010001", "admin"))
+        self.assertTrue(is_valid_user_id_for_role("L0010002", "lecturer"))
+        self.assertFalse(is_valid_user_id_for_role("S2104938", "admin"))
+        self.assertFalse(is_valid_user_id_for_role("S2104938", "lecturer"))
+        self.assertFalse(is_valid_user_id_for_role("A0010001", "student"))
 
     def test_user_cannot_be_saved_with_mismatched_role(self):
         with self.assertRaises(ValidationError):
-            User.objects.create_user(username="42104938", password=PASSWORD, role=User.ROLE_ADMIN)
+            User.objects.create_user(username="S2104938", password=PASSWORD, role=User.ROLE_ADMIN)
         with self.assertRaises(ValidationError):
-            User.objects.create_user(username="20010001", password=PASSWORD, role=User.ROLE_STUDENT)
+            User.objects.create_user(username="A0010001", password=PASSWORD, role=User.ROLE_STUDENT)
 
     def test_profiles_reject_wrong_id_shape(self):
-        user = User.objects.create_user(username="30010002", password=PASSWORD, role=User.ROLE_LECTURER)
+        user = User.objects.create_user(username="L0010002", password=PASSWORD, role=User.ROLE_LECTURER)
         with self.assertRaises(ValidationError):
-            Student.objects.create(user=user, student_number="30010002")
+            Student.objects.create(user=user, student_number="L0010002")
 
     def test_generated_ids_follow_the_rules(self):
-        student = Student(user=User.objects.create_user(username="50000001", role=User.ROLE_STUDENT))
+        student = Student(user=User.objects.create_user(username="S0000001", role=User.ROLE_STUDENT))
         student.student_number = ""
         student.save()
         self.assertTrue(is_valid_student_number(student.student_number))
-        lecturer = Lecture(user=User.objects.create_user(username="20000001", role=User.ROLE_LECTURER))
+        lecturer = Lecture(user=User.objects.create_user(username="L0000001", role=User.ROLE_LECTURER))
         lecturer.employee_id = ""
         lecturer.save()
         self.assertTrue(is_valid_staff_id(lecturer.employee_id))
@@ -183,7 +183,7 @@ class AttendanceTests(TestCase):
         self.assertIsNone(attendance_percentage(0, 0, 0))
 
     def test_summary_and_sub_minimum(self):
-        student = make_student("42104938")
+        student = make_student("S2104938")
         course = Course.objects.create(course_code="TST100", course_name="Test")
         pattern = "PPPPPPLLAA" + "EEE"  # 8 of 10 counted sessions attended, 3 excused
         for index, status in enumerate(pattern):
@@ -199,7 +199,7 @@ class AttendanceTests(TestCase):
         self.assertFalse(summary["meets_minimum"])
 
     def test_no_sessions_means_no_percentage(self):
-        student = make_student("42104938")
+        student = make_student("S2104938")
         summary = attendance_summary(student.attendance.all())
         self.assertIsNone(summary["percentage"])
         self.assertIsNone(summary["meets_minimum"])
@@ -233,12 +233,12 @@ class ConductTests(TestCase):
 class AccessControlTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.admin = make_admin("20010001")
-        cls.lecturer = make_lecturer("30010002")
-        cls.student = make_student("42104938")
+        cls.admin = make_admin("A0010001")
+        cls.lecturer = make_lecturer("L0010002")
+        cls.student = make_student("S2104938")
 
     def test_anonymous_users_go_to_login(self):
-        for name in ("student_dashboard", "lecturer_roster", "admin_dashboard", "student_marks", "course_list"):
+        for name in ("student_dashboard", "lecturer_roster", "admin_dashboard", "student_grades", "course_list"):
             response = self.client.get(reverse(name))
             self.assertEqual(response.status_code, 302, name)
             self.assertTrue(response.url.startswith(reverse("login")), name)
@@ -249,16 +249,16 @@ class AccessControlTests(TestCase):
         self.assertEqual(self.client.get(reverse("home")).status_code, 200)
 
     def test_authenticated_home_goes_to_dashboard(self):
-        self.client.login(username="42104938", password=PASSWORD)
+        self.client.login(username="S2104938", password=PASSWORD)
         self.assertRedirects(
             self.client.get("/"), reverse("dashboard_redirect"), fetch_redirect_response=False
         )
 
     def test_wrong_role_gets_403(self):
         cases = {
-            "42104938": ["lecturer_roster", "admin_dashboard", "lecturer_mark_entry", "course_list"],
-            "30010002": ["student_dashboard", "admin_dashboard", "student_marks", "admin_create_user"],
-            "20010001": ["student_dashboard", "lecturer_roster", "lecturer_conduct"],
+            "S2104938": ["lecturer_roster", "admin_dashboard", "lecturer_mark_entry", "course_list"],
+            "L0010002": ["student_dashboard", "admin_dashboard", "student_grades", "admin_create_user"],
+            "A0010001": ["student_dashboard", "lecturer_roster", "lecturer_conduct"],
         }
         for user_id, urls in cases.items():
             self.client.login(username=user_id, password=PASSWORD)
@@ -267,18 +267,18 @@ class AccessControlTests(TestCase):
             self.client.logout()
 
     def test_right_role_gets_through(self):
-        self.client.login(username="42104938", password=PASSWORD)
+        self.client.login(username="S2104938", password=PASSWORD)
         self.assertEqual(self.client.get(reverse("student_dashboard")).status_code, 200)
-        self.client.login(username="30010002", password=PASSWORD)
+        self.client.login(username="L0010002", password=PASSWORD)
         self.assertEqual(self.client.get(reverse("lecturer_roster")).status_code, 200)
-        self.client.login(username="20010001", password=PASSWORD)
+        self.client.login(username="A0010001", password=PASSWORD)
         self.assertEqual(self.client.get(reverse("admin_dashboard")).status_code, 200)
 
     def test_login_redirects_by_role(self):
         expected = {
-            "42104938": "student_dashboard",
-            "30010002": "lecturer_roster",
-            "20010001": "admin_dashboard",
+            "S2104938": "student_dashboard",
+            "L0010002": "lecturer_roster",
+            "A0010001": "admin_dashboard",
         }
         for user_id, view_name in expected.items():
             response = self.client.post(reverse("login"), {"username": user_id, "password": PASSWORD})
@@ -289,7 +289,7 @@ class AccessControlTests(TestCase):
             self.client.post(reverse("logout"))
 
     def test_bad_login_stays_on_login_page(self):
-        response = self.client.post(reverse("login"), {"username": "42104938", "password": "wrong"})
+        response = self.client.post(reverse("login"), {"username": "S2104938", "password": "wrong"})
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.context["form"].is_valid())
         response = self.client.post(reverse("login"), {"username": "abc", "password": PASSWORD})
@@ -298,12 +298,12 @@ class AccessControlTests(TestCase):
 
     def test_login_does_not_follow_outside_next_urls(self):
         response = self.client.post(
-            reverse("login") + "?next=https://evil.example/", {"username": "42104938", "password": PASSWORD}
+            reverse("login") + "?next=https://evil.example/", {"username": "S2104938", "password": PASSWORD}
         )
         self.assertRedirects(response, reverse("dashboard_redirect"), fetch_redirect_response=False)
 
     def test_logout_needs_post(self):
-        self.client.login(username="42104938", password=PASSWORD)
+        self.client.login(username="S2104938", password=PASSWORD)
         self.assertEqual(self.client.get(reverse("logout")).status_code, 405)
         response = self.client.post(reverse("logout"))
         self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
@@ -325,11 +325,11 @@ class AccessControlTests(TestCase):
 class RoleViewTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.admin = make_admin("20010001")
-        cls.lecturer = make_lecturer("30010002")
-        cls.other_lecturer = make_lecturer("30010003")
-        cls.student = make_student("42104938")
-        cls.other_student = make_student("42104939")
+        cls.admin = make_admin("A0010001")
+        cls.lecturer = make_lecturer("L0010002")
+        cls.other_lecturer = make_lecturer("L0010003")
+        cls.student = make_student("S2104938")
+        cls.other_student = make_student("S2104939")
 
         cls.course = Course.objects.create(
             course_code="CMPG111", course_name="Web", credits=12, lecture=cls.lecturer
@@ -343,12 +343,12 @@ class RoleViewTests(TestCase):
         cls.test_1 = Assessment.objects.create(course=cls.course, name="Test 1", weight=Decimal("20"))
         cls.exam = Assessment.objects.create(course=cls.course, name="Exam", weight=Decimal("80"))
         cls.other_assessment = Assessment.objects.create(course=cls.other_course, name="Test", weight=Decimal("100"))
-        AssessmentMark.objects.create(student=cls.student, assessment=cls.test_1, percentage=Decimal("60"))
+        AssessmentMark.objects.create(student=cls.student, assessment=cls.test_1, score=Decimal("60"))
 
     # -- student --
 
     def test_student_dashboard_data(self):
-        self.client.login(username="42104938", password=PASSWORD)
+        self.client.login(username="S2104938", password=PASSWORD)
         response = self.client.get(reverse("student_dashboard"))
         data = response.context["chart_data"]
         self.assertEqual(data["labels"], ["CMPG111"])
@@ -359,69 +359,69 @@ class RoleViewTests(TestCase):
         self.assertEqual(data["conduct"], {"score": 100, "status": "Good Standing"})
 
     def test_student_json_endpoint(self):
-        self.client.login(username="42104938", password=PASSWORD)
+        self.client.login(username="S2104938", password=PASSWORD)
         response = self.client.get(reverse("student_performance_json"))
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["student_number"], "42104938")
-        self.assertEqual(response.json()["courses"][0]["assessments"][0]["percentage"], 60.0)
+        self.assertEqual(response.json()["student_number"], "S2104938")
+        self.assertEqual(response.json()["courses"][0]["assessments"][0]["score"], 60.0)
 
     def test_student_only_sees_own_courses(self):
-        self.client.login(username="42104939", password=PASSWORD)
+        self.client.login(username="S2104939", password=PASSWORD)
         data = self.client.get(reverse("student_dashboard")).context["chart_data"]
         self.assertEqual(data["labels"], ["CMPG999"])
 
     # -- lecturer --
 
     def test_roster_only_shows_own_courses(self):
-        self.client.login(username="30010002", password=PASSWORD)
+        self.client.login(username="L0010002", password=PASSWORD)
         roster = self.client.get(reverse("lecturer_roster")).context["roster"]
-        self.assertEqual([row["student"].student_number for row in roster], ["42104938"])
+        self.assertEqual([row["student"].student_number for row in roster], ["S2104938"])
         # A course that belongs to another lecturer gives an empty list, not their data
         response = self.client.get(reverse("lecturer_roster"), {"course": "CMPG999"})
         self.assertEqual(response.context["selected_course"], None)
 
     def test_lecturer_can_enter_mark(self):
-        self.client.login(username="30010002", password=PASSWORD)
+        self.client.login(username="L0010002", password=PASSWORD)
         response = self.client.post(
             reverse("lecturer_mark_entry"),
-            {"student_number": "42104938", "assessment": self.exam.pk, "percentage": "80"},
+            {"student_number": "S2104938", "assessment": self.exam.pk, "score": "80"},
         )
         self.assertRedirects(response, reverse("lecturer_mark_entry"), fetch_redirect_response=False)
         mark = AssessmentMark.objects.get(student=self.student, assessment=self.exam)
-        self.assertEqual(mark.percentage, Decimal("80.00"))
+        self.assertEqual(mark.score, Decimal("80.00"))
         self.assertEqual(mark.recorded_by, self.lecturer)
         # Updating the same mark changes it instead of adding a second one
         self.client.post(
             reverse("lecturer_mark_entry"),
-            {"student_number": "42104938", "assessment": self.exam.pk, "percentage": "85"},
+            {"student_number": "S2104938", "assessment": self.exam.pk, "score": "85"},
         )
         self.assertEqual(AssessmentMark.objects.filter(student=self.student, assessment=self.exam).count(), 1)
 
     def test_lecturer_cannot_mark_other_lecturers_course(self):
-        self.client.login(username="30010002", password=PASSWORD)
+        self.client.login(username="L0010002", password=PASSWORD)
         response = self.client.post(
             reverse("lecturer_mark_entry"),
-            {"student_number": "42104939", "assessment": self.other_assessment.pk, "percentage": "50"},
+            {"student_number": "S2104939", "assessment": self.other_assessment.pk, "score": "50"},
         )
         self.assertEqual(response.status_code, 200)
         self.assertIn("assessment", response.context["mark_form"].errors)
         self.assertFalse(AssessmentMark.objects.filter(student=self.other_student).exists())
 
     def test_mark_must_be_a_percentage_and_student_enrolled(self):
-        self.client.login(username="30010002", password=PASSWORD)
+        self.client.login(username="L0010002", password=PASSWORD)
         for percentage in ("101", "-5", "abc"):
             self.client.post(
                 reverse("lecturer_mark_entry"),
-                {"student_number": "42104938", "assessment": self.exam.pk, "percentage": percentage},
+                {"student_number": "S2104938", "assessment": self.exam.pk, "score": percentage},
             )
         self.client.post(
             reverse("lecturer_mark_entry"),
-            {"student_number": "42104939", "assessment": self.exam.pk, "percentage": "50"},
+            {"student_number": "S2104939", "assessment": self.exam.pk, "score": "50"},
         )
         self.assertFalse(AssessmentMark.objects.filter(assessment=self.exam).exists())
 
     def test_assessment_weights_cannot_pass_100(self):
-        self.client.login(username="30010002", password=PASSWORD)
+        self.client.login(username="L0010002", password=PASSWORD)
         response = self.client.post(
             reverse("lecturer_assessment_create"),
             {"course": "CMPG111", "name": "Extra", "weight": "10"},
@@ -435,58 +435,58 @@ class RoleViewTests(TestCase):
         self.assertIn("course", response.context["assessment_form"].errors)
 
     def test_conduct_logging_is_limited_to_own_students(self):
-        self.client.login(username="30010002", password=PASSWORD)
+        self.client.login(username="L0010002", password=PASSWORD)
         self.client.post(
             reverse("lecturer_conduct"),
-            {"student_number": "42104938", "points": "-30", "description": "Cheating warning"},
+            {"student_number": "S2104938", "points": "-30", "description": "Cheating warning"},
         )
         self.assertEqual(DisciplinaryHistory.objects.filter(student=self.student).count(), 1)
         self.assertEqual(DisciplinaryHistory.objects.get().logged_by, self.lecturer)
 
         self.client.post(
             reverse("lecturer_conduct"),
-            {"student_number": "42104939", "points": "-30", "description": "Not my student"},
+            {"student_number": "S2104939", "points": "-30", "description": "Not my student"},
         )
         self.assertFalse(DisciplinaryHistory.objects.filter(student=self.other_student).exists())
 
-        self.client.login(username="42104938", password=PASSWORD)
+        self.client.login(username="S2104938", password=PASSWORD)
         conduct = self.client.get(reverse("student_dashboard")).context["conduct"]
         self.assertEqual(conduct, {"score": 70, "status": "Fair"})
 
     # -- admin --
 
     def test_admin_create_user_enforces_id_rules(self):
-        self.client.login(username="20010001", password=PASSWORD)
+        self.client.login(username="A0010001", password=PASSWORD)
         url = reverse("admin_create_user")
         base = {"first_name": "A", "last_name": "B", "password": "Str0ng-Pass-99"}
 
-        bad = self.client.post(url, {**base, "role": "admin", "user_id": "42104938"})
+        bad = self.client.post(url, {**base, "role": "admin", "user_id": "S2104938"})
         self.assertIn("user_id", bad.context["form"].errors)
-        bad = self.client.post(url, {**base, "role": "student", "user_id": "30010009"})
+        bad = self.client.post(url, {**base, "role": "student", "user_id": "L0010009"})
         self.assertIn("user_id", bad.context["form"].errors)
-        self.assertFalse(User.objects.filter(username__in=["30010009"]).exists())
+        self.assertFalse(User.objects.filter(username__in=["L0010009"]).exists())
 
-        good = self.client.post(url, {**base, "role": "student", "user_id": "51234567"})
+        good = self.client.post(url, {**base, "role": "student", "user_id": "S1234567"})
         self.assertRedirects(good, reverse("admin_dashboard"), fetch_redirect_response=False)
-        self.assertTrue(Student.objects.filter(student_number="51234567").exists())
-        good = self.client.post(url, {**base, "role": "lecturer", "user_id": "30010010", "department": "FENG"})
-        self.assertEqual(Lecture.objects.get(employee_id="30010010").department, "FENG")
-        good = self.client.post(url, {**base, "role": "admin", "user_id": "20010011"})
-        self.assertTrue(Admin.objects.filter(employee_id="20010011").exists())
+        self.assertTrue(Student.objects.filter(student_number="S1234567").exists())
+        good = self.client.post(url, {**base, "role": "lecturer", "user_id": "L0010010", "department": "FENG"})
+        self.assertEqual(Lecture.objects.get(employee_id="L0010010").department, "FENG")
+        good = self.client.post(url, {**base, "role": "admin", "user_id": "A0010011"})
+        self.assertTrue(Admin.objects.filter(employee_id="A0010011").exists())
 
     def test_admin_allocates_course(self):
-        self.client.login(username="20010001", password=PASSWORD)
-        newcomer = make_student("42104940")
+        self.client.login(username="A0010001", password=PASSWORD)
+        newcomer = make_student("S2104940")
         self.client.post(
             reverse("admin_allocate_course"),
-            {"course": "CMPG999", "lecturer": "30010002", "student": newcomer.pk},
+            {"course": "CMPG999", "lecturer": "L0010002", "student": newcomer.pk},
         )
         self.other_course.refresh_from_db()
         self.assertEqual(self.other_course.lecture, self.lecturer)
         self.assertTrue(Enrollment.objects.filter(student=newcomer, course=self.other_course).exists())
 
     def test_admin_create_course(self):
-        self.client.login(username="20010001", password=PASSWORD)
+        self.client.login(username="A0010001", password=PASSWORD)
         self.client.post(
             reverse("admin_create_course"),
             {"course_code": " abcd101 ", "course_name": "New", "credits": 8, "max_capacity": 30},
@@ -496,16 +496,16 @@ class RoleViewTests(TestCase):
     def test_delete_course_is_post_only_and_admin_only(self):
         url = reverse("admin_delete_course", args=["CMPG111"])
         self.assertEqual(self.client.post(url).status_code, 302)  # not signed in
-        self.client.login(username="30010002", password=PASSWORD)
+        self.client.login(username="L0010002", password=PASSWORD)
         self.assertEqual(self.client.post(url).status_code, 403)
-        self.client.login(username="20010001", password=PASSWORD)
+        self.client.login(username="A0010001", password=PASSWORD)
         self.assertEqual(self.client.get(url).status_code, 405)
         self.assertTrue(Course.objects.filter(course_code="CMPG111").exists())
 
     def test_delete_course_with_students_needs_confirmation(self):
         Attendance.objects.create(student=self.student, course=self.course, class_date="2026-02-01", status="P")
         url = reverse("admin_delete_course", args=["CMPG111"])
-        self.client.login(username="20010001", password=PASSWORD)
+        self.client.login(username="A0010001", password=PASSWORD)
 
         for extra in ({}, {"confirm": "no"}, {"confirm": "YES"}):
             self.client.post(url, extra)
@@ -520,16 +520,16 @@ class RoleViewTests(TestCase):
         self.assertEqual(Enrollment.objects.filter(student=self.student).count(), 0)
         # Other courses and the student account are untouched
         self.assertTrue(Course.objects.filter(course_code="CMPG999").exists())
-        self.assertTrue(Student.objects.filter(student_number="42104938").exists())
+        self.assertTrue(Student.objects.filter(student_number="S2104938").exists())
 
     def test_delete_empty_course_needs_no_confirmation(self):
         Course.objects.create(course_code="EMPTY100", course_name="Empty")
-        self.client.login(username="20010001", password=PASSWORD)
+        self.client.login(username="A0010001", password=PASSWORD)
         self.client.post(reverse("admin_delete_course", args=["EMPTY100"]))
         self.assertFalse(Course.objects.filter(course_code="EMPTY100").exists())
 
     def test_delete_missing_course_is_404(self):
-        self.client.login(username="20010001", password=PASSWORD)
+        self.client.login(username="A0010001", password=PASSWORD)
         self.assertEqual(self.client.post(reverse("admin_delete_course", args=["NOPE"])).status_code, 404)
 
 
@@ -545,28 +545,28 @@ class SeedDemoTests(TestCase):
     def test_creates_demo_accounts(self):
         self.run_seed()
         expected = {
-            "20010001": ("admin@edutrack.ac.za", "admin"),
-            "30010002": ("lecturer@edutrack.ac.za", "lecturer"),
-            "42104938": ("42104938@edutrack.ac.za", "student"),
+            "A0010001": ("admin@edutrack.ac.za", "admin"),
+            "L0010002": ("lecturer@edutrack.ac.za", "lecturer"),
+            "S2104938": ("S2104938@edutrack.ac.za", "student"),
         }
         for user_id, (email, role) in expected.items():
             user = User.objects.get(username=user_id)
             self.assertEqual((user.email, user.role), (email, role))
             self.assertTrue(user.check_password(DEFAULT_PASSWORD))
-        self.assertTrue(Admin.objects.filter(employee_id="20010001").exists())
-        self.assertTrue(Lecture.objects.filter(employee_id="30010002").exists())
-        self.assertTrue(Student.objects.filter(student_number="42104938").exists())
+        self.assertTrue(Admin.objects.filter(employee_id="A0010001").exists())
+        self.assertTrue(Lecture.objects.filter(employee_id="L0010002").exists())
+        self.assertTrue(Student.objects.filter(student_number="S2104938").exists())
 
     def test_old_nine_digit_demo_student_is_removed(self):
         # A database seeded before the 8-digit rule still holds the old demo student
         User.objects.bulk_create([User(username="421049381", role=User.ROLE_STUDENT)])
         self.run_seed()
         self.assertFalse(User.objects.filter(username="421049381").exists())
-        self.assertTrue(User.objects.filter(username="42104938").exists())
+        self.assertTrue(User.objects.filter(username="S2104938").exists())
 
     def test_demo_accounts_must_change_the_default_password(self):
         self.run_seed()
-        self.client.login(username="42104938", password=DEFAULT_PASSWORD)
+        self.client.login(username="S2104938", password=DEFAULT_PASSWORD)
         response = self.client.get(reverse("student_dashboard"))
         self.assertRedirects(response, reverse("force_password_change"), fetch_redirect_response=False)
 
@@ -581,19 +581,19 @@ class SeedDemoTests(TestCase):
 
     def test_reset_wipes_demo_data_but_keeps_other_data(self):
         self.run_seed()
-        real_student = make_student("51234567")
+        real_student = make_student("S1234567")
         real_course = Course.objects.create(course_code="REAL100", course_name="Real")
         Enrollment.objects.create(student=real_student, course=real_course)
 
-        demo_student = User.objects.get(username="42104938")
+        demo_student = User.objects.get(username="S2104938")
         demo_student.set_password("changed-password-1")
         demo_student.save()
-        DisciplinaryHistory.objects.create(student=Student.objects.get(pk="42104938"), description="Extra", points=-5)
+        DisciplinaryHistory.objects.create(student=Student.objects.get(pk="S2104938"), description="Extra", points=-5)
 
         self.run_seed("--reset")
-        self.assertTrue(User.objects.get(username="42104938").check_password(DEFAULT_PASSWORD))
+        self.assertTrue(User.objects.get(username="S2104938").check_password(DEFAULT_PASSWORD))
         self.assertFalse(DisciplinaryHistory.objects.filter(description="Extra").exists())
-        self.assertTrue(Student.objects.filter(student_number="51234567").exists())
+        self.assertTrue(Student.objects.filter(student_number="S1234567").exists())
         self.assertTrue(Enrollment.objects.filter(course=real_course).exists())
         self.assertEqual(Course.objects.filter(course_code__startswith="DEMO").count(), 2)
 
@@ -601,7 +601,7 @@ class SeedDemoTests(TestCase):
         from Students.utils import course_mark_summary
 
         self.run_seed()
-        student = Student.objects.get(pk="42104938")
+        student = Student.objects.get(pk="S2104938")
         summary = course_mark_summary(student, Course.objects.get(course_code="DEMO111"))
         self.assertEqual(summary["final_mark"], Decimal("76.40"))
         self.assertEqual(summary["level"], 6)
@@ -633,7 +633,7 @@ class RealTemplateTests(TestCase):
         self.assertContains(response, 'name="password"')
 
     def test_wrong_role_sees_branded_403_page(self):
-        self.sign_in("42104938")
+        self.sign_in("S2104938")
         response = self.client.get(reverse("admin_dashboard"))
         self.assertEqual(response.status_code, 403)
         self.assertContains(response, "Access denied", status_code=403)
@@ -649,9 +649,9 @@ class RealTemplateTests(TestCase):
 
     def test_every_page_renders_for_its_role(self):
         pages = {
-            "42104938": ["student_dashboard", "student_marks", "student_attendance", "student_report"],
-            "30010002": ["lecturer_roster", "lecturer_assessment_create", "lecturer_mark_entry", "lecturer_conduct"],
-            "20010001": ["admin_dashboard", "course_list", "admin_create_user", "admin_allocate_course"],
+            "S2104938": ["student_dashboard", "student_grades", "attendance_list", "student_report"],
+            "L0010002": ["lecturer_roster", "lecturer_assessment_create", "lecturer_mark_entry", "lecturer_conduct"],
+            "A0010001": ["admin_dashboard", "course_list", "admin_create_user", "admin_allocate_course"],
         }
         for user_id, names in pages.items():
             self.sign_in(user_id)
@@ -665,13 +665,13 @@ class RealTemplateTests(TestCase):
             self.client.logout()
 
     def test_sign_out_modal_form_logs_out_via_post(self):
-        self.sign_in("42104938")
+        self.sign_in("S2104938")
         self.assertEqual(self.client.get(reverse("logout")).status_code, 405)
         response = self.client.post(reverse("logout"))
         self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
 
     def test_course_cards_have_post_delete_form_with_confirm_prompt(self):
-        self.sign_in("20010001")
+        self.sign_in("A0010001")
         response = self.client.get(reverse("course_list"))
         delete_url = reverse("admin_delete_course", args=["DEMO111"])
         self.assertContains(response, 'action="%s"' % delete_url)
@@ -682,7 +682,7 @@ class RealTemplateTests(TestCase):
         self.assertContains(response, "Delete Course")
 
     def test_deleting_course_from_the_page_cascades_marks_and_attendance(self):
-        self.sign_in("20010001")
+        self.sign_in("A0010001")
         self.assertTrue(AssessmentMark.objects.filter(assessment__course_id="DEMO111").exists())
         self.assertTrue(Attendance.objects.filter(course_id="DEMO111").exists())
         # This is exactly what the card's form posts (hidden confirm=yes after the browser prompt)
@@ -702,18 +702,18 @@ class RealTemplateTests(TestCase):
         self.assertFalse(Enrollment.objects.filter(course_id="DEMO121").exists())
 
     def test_empty_states(self):
-        make_student("42104941")
-        self.sign_in("42104941")
-        for name in ("student_dashboard", "student_marks", "student_attendance", "student_report"):
+        make_student("S2104941")
+        self.sign_in("S2104941")
+        for name in ("student_dashboard", "student_grades", "attendance_list", "student_report"):
             self.assertContains(self.client.get(reverse(name)), "No enrolled courses found.", msg_prefix=name)
         self.client.logout()
 
-        self.sign_in("20010001")
+        self.sign_in("A0010001")
         Course.objects.all().delete()
         self.assertContains(self.client.get(reverse("course_list")), "No courses found.")
 
     def test_student_report_context_and_markup(self):
-        self.sign_in("42104938")
+        self.sign_in("S2104938")
         response = self.client.get(reverse("student_report"))
         self.assertContains(response, 'id="report-container"')
         self.assertContains(response, "Export to PDF")
@@ -731,18 +731,18 @@ class RealTemplateTests(TestCase):
         self.assertEqual([level for level, _ in response.context["level_legend"]], [7, 6, 5, 4, 3, 2, 1])
 
     def test_report_distinction_badge_starts_at_80(self):
-        student = Student.objects.get(pk="42104938")
+        student = Student.objects.get(pk="S2104938")
         course = Course.objects.get(course_code="DEMO111")
         # Replace the demo marks with a single 80% and then a 79.99% mark
         AssessmentMark.objects.filter(student=student, assessment__course=course).delete()
         Assessment.objects.filter(course=course).exclude(name="Test 1").delete()
         test_1 = Assessment.objects.get(course=course, name="Test 1")
-        mark = AssessmentMark.objects.create(student=student, assessment=test_1, percentage=Decimal("80"))
-        self.sign_in("42104938")
+        mark = AssessmentMark.objects.create(student=student, assessment=test_1, score=Decimal("80"))
+        self.sign_in("S2104938")
         row = self.client.get(reverse("student_report")).context["report_rows"][0]
         self.assertTrue(row["is_distinction"])
         self.assertEqual(row["level"], 7)
-        mark.percentage = Decimal("79.99")
+        mark.score = Decimal("79.99")
         mark.save()
         row = self.client.get(reverse("student_report")).context["report_rows"][0]
         self.assertFalse(row["is_distinction"])
@@ -750,14 +750,14 @@ class RealTemplateTests(TestCase):
 
     def test_report_json_cannot_break_out_of_the_script_tag(self):
         Course.objects.create(course_code="X</script>", course_name="Bad")
-        Enrollment.objects.create(student=Student.objects.get(pk="42104938"), course=Course.objects.get(pk="X</script>"))
-        self.sign_in("42104938")
+        Enrollment.objects.create(student=Student.objects.get(pk="S2104938"), course=Course.objects.get(pk="X</script>"))
+        self.sign_in("S2104938")
         response = self.client.get(reverse("student_report"))
         self.assertNotIn("X</script>", response.content.decode())
         self.assertIn("\\u003c/script\\u003e", response.context["courses_json"])
 
     def test_student_report_is_students_only(self):
-        self.sign_in("30010002")
+        self.sign_in("L0010002")
         self.assertEqual(self.client.get(reverse("student_report")).status_code, 403)
 
     def test_no_react_left_in_templates_or_static_files(self):

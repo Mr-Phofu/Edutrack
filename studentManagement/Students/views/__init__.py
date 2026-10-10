@@ -39,9 +39,9 @@ from .lecturer_views import (
 from .student_views import (
     academic_transcript,
     module_registration,
-    student_attendance,
+    attendance_list,
     student_dashboard,
-    student_marks,
+    student_grades,
     student_performance_json,
     student_profile,
     student_report,

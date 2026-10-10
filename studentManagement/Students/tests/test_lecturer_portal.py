@@ -21,9 +21,9 @@ from .helpers import (
     make_student,
 )
 
-S1 = "42104938"
-S2 = "42104939"
-S3 = "42104940"  # not enrolled in the course
+S1 = "S2104938"
+S2 = "S2104939"
+S3 = "S2104940"  # not enrolled in the course
 
 
 class LecturerPortalBase(LoggedInMixin, TestCase):
@@ -111,7 +111,7 @@ class BulkMarkEntryTests(LecturerPortalBase):
         self.assertContains(self.client.get(self.url()), "No students are enrolled in this course yet.")
 
     def test_existing_marks_are_prefilled(self):
-        AssessmentMark.objects.create(student=self.s1, assessment=self.test_1, percentage=Decimal("61.5"))
+        AssessmentMark.objects.create(student=self.s1, assessment=self.test_1, score=Decimal("61.5"))
         self.sign_in(LECTURER_ID)
         self.assertContains(self.client.get(self.url()), 'value="61.50"')
 
@@ -123,7 +123,7 @@ class BulkMarkEntryTests(LecturerPortalBase):
         self.assertRedirects(response, self.url(), fetch_redirect_response=False)
         first = AssessmentMark.objects.get(student=self.s1, assessment=self.test_1)
         second = AssessmentMark.objects.get(student=self.s2, assessment=self.test_1)
-        self.assertEqual((first.percentage, second.percentage), (Decimal("55.50"), Decimal("70.00")))
+        self.assertEqual((first.score, second.score), (Decimal("55.50"), Decimal("70.00")))
         self.assertEqual(first.recorded_by, self.lecturer)
 
     def test_saving_again_updates_instead_of_duplicating(self):
@@ -131,9 +131,9 @@ class BulkMarkEntryTests(LecturerPortalBase):
         self.post_marks("55", "70")
         self.post_marks("60", "")
         self.assertEqual(AssessmentMark.objects.filter(assessment=self.test_1).count(), 2)
-        self.assertEqual(AssessmentMark.objects.get(student=self.s1, assessment=self.test_1).percentage, Decimal("60.00"))
+        self.assertEqual(AssessmentMark.objects.get(student=self.s1, assessment=self.test_1).score, Decimal("60.00"))
         # The blank box left the second mark alone
-        self.assertEqual(AssessmentMark.objects.get(student=self.s2, assessment=self.test_1).percentage, Decimal("70.00"))
+        self.assertEqual(AssessmentMark.objects.get(student=self.s2, assessment=self.test_1).score, Decimal("70.00"))
 
     def test_blank_rows_are_skipped(self):
         self.sign_in(LECTURER_ID)
@@ -151,8 +151,8 @@ class BulkMarkEntryTests(LecturerPortalBase):
     def test_boundary_values_0_and_100_are_accepted(self):
         self.sign_in(LECTURER_ID)
         self.post_marks("0", "100")
-        self.assertEqual(AssessmentMark.objects.get(student=self.s1).percentage, Decimal("0.00"))
-        self.assertEqual(AssessmentMark.objects.get(student=self.s2).percentage, Decimal("100.00"))
+        self.assertEqual(AssessmentMark.objects.get(student=self.s1).score, Decimal("0.00"))
+        self.assertEqual(AssessmentMark.objects.get(student=self.s2).score, Decimal("100.00"))
 
     def test_values_just_outside_the_range_are_rejected(self):
         self.sign_in(LECTURER_ID)
@@ -177,10 +177,10 @@ class BulkMarkEntryTests(LecturerPortalBase):
         self.assertContains(response, "nothing was saved")
 
     def test_failed_save_does_not_change_existing_marks(self):
-        AssessmentMark.objects.create(student=self.s1, assessment=self.test_1, percentage=Decimal("33"))
+        AssessmentMark.objects.create(student=self.s1, assessment=self.test_1, score=Decimal("33"))
         self.sign_in(LECTURER_ID)
         self.post_marks("90", "-5")
-        self.assertEqual(AssessmentMark.objects.get(student=self.s1).percentage, Decimal("33.00"))
+        self.assertEqual(AssessmentMark.objects.get(student=self.s1).score, Decimal("33.00"))
 
 
 # ---------------------------------------------------------------------------
@@ -397,9 +397,9 @@ class ExportMarksheetTests(LecturerPortalBase):
         self.assertEqual(response["Content-Disposition"], 'attachment; filename="marksheet_CMPG111.csv"')
 
     def test_header_and_scores_and_weighted_final_mark(self):
-        AssessmentMark.objects.create(student=self.s1, assessment=self.test_1, percentage=Decimal("60"))
-        AssessmentMark.objects.create(student=self.s1, assessment=self.exam, percentage=Decimal("80"))
-        AssessmentMark.objects.create(student=self.s2, assessment=self.test_1, percentage=Decimal("50"))
+        AssessmentMark.objects.create(student=self.s1, assessment=self.test_1, score=Decimal("60"))
+        AssessmentMark.objects.create(student=self.s1, assessment=self.exam, score=Decimal("80"))
+        AssessmentMark.objects.create(student=self.s2, assessment=self.test_1, score=Decimal("50"))
         self.sign_in(LECTURER_ID)
         rows = self.rows(self.client.get(self.url()))
 

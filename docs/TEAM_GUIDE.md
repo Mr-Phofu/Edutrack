@@ -62,7 +62,7 @@ Lecturer screens pass `published_only=False` into `course_mark_summary`, so they
 - Use lecturer mark-entry or the attendance register (403)
 - Deactivate, delete, or archive **their own** account
 - Remove the last active admin
-- Turn a student ID into a staff role (the 8-digit rule blocks it)
+- Turn a student ID into an admin or lecture role (S, A, and L are different IDs)
 
 `/admin/` is Django’s built-in admin. `/admin-panel/` is EduTrack. Do not mix those up when you talk.
 
@@ -71,7 +71,7 @@ Lecturer screens pass `published_only=False` into `course_mark_summary`, so they
 Order of pages:
 
 1. **Landing** `/` — `home` in `Students/views/auth_views.py`, template `edutrack/templates/auth/landing.html`. Public. If you are already signed in, this redirects to the dashboard.
-2. **Login** `/login/` — `login_view`. The HTML field is named `username`; the label says User ID. That ID is stored in `User.username`. `LoginForm` rejects IDs that are not 8 digits with the right first digit, and it blocks archived accounts.
+2. **Login** `/login/` — `login_view`. The HTML field is named `username`; the label says User ID. That ID is stored in `User.username`. `LoginForm` accepts `S`/`A`/`L` plus 7 digits, and it blocks archived accounts. Demo: admin `A0010001`, lecturer `L0010002`, student `S2104938`, password `Password123!`.
 3. **Force password** `/password/change/` — if the password is still `Password123!`. Middleware: `ForcePasswordChangeMiddleware` in `Students/middleware.py`. No role decorator; every role has to get past this. Logout and reset URLs are exempt so you are not stuck in a loop.
 4. **Dashboard** `/dashboard/` — `dashboard_redirect` reads `request.user.role` and sends you to student dashboard, lecturer roster, or admin panel.
 
@@ -85,22 +85,22 @@ File: `Students/decorators.py`.
 
 | Decorator | Who gets in |
 |-----------|-------------|
-| `student_required` | `role == student` and ID starts with 4 or 5 |
-| `lecturer_required` | `role == lecturer` and ID starts with 2 or 3 |
-| `admin_required` | `role == admin` and ID starts with 2 or 3 |
+| `student_required` | `role == student` and the ID starts with S |
+| `lecturer_required` | `role == lecturer` and the ID starts with L |
+| `admin_required` | `role == admin` and the ID starts with A |
 | `admin_or_lecturer_required` | admin or lecturer |
 
-Each one also calls `is_valid_user_id_for_role`, so a staff ID cannot sit in a student role (and the other way around).
+Each one also calls `is_valid_user_id_for_role`, so an S ID cannot sit in an admin or lecture role.
 
-## 8-digit IDs
+## User IDs
 
-Rules in `Students/utils.py`:
+Rules in `Students/utils.py`, same shape as the original app:
 
-- Every ID is **exactly 8 digits**.
-- Students: first digit **4 or 5** (demo: `42104938`).
-- Lecturers and admins: first digit **2 or 3** (demo: `20010001`, `30010002`).
+- Student: **S** and 7 digits (demo: `S2104938`).
+- Admin: **A** and 7 digits (demo: `A0010001`).
+- Lecture: **L** and 7 digits (demo: `L0010002`).
 
-The old 9-digit demo student ID is invalid. `seed_demo` deletes that leftover if it is still in the database.
+An L ID cannot be saved as an admin, and an A ID cannot be saved as a lecture. `seed_demo` deletes older numeric demo IDs if they are still in the database.
 
 ## Attendance formula
 
@@ -151,8 +151,9 @@ Create/edit user forms use that list. Typing something like `B204` is rejected.
 
 On **Create User**, User ID is optional. Leave it blank and `CreateUserForm.clean()` calls `generate_user_id_for_role`:
 
-- student → unused 8-digit number starting with 4 or 5 (`generate_student_number`)
-- lecturer / admin → unused 8-digit number starting with 2 or 3
+- student → unused `S` + 7 digits (`generate_student_number`)
+- admin → unused `A` + 7 digits
+- lecturer → unused `L` + 7 digits
 
 If you type an ID, it still has to match the role and must not already exist. Blank password becomes `Password123!`, and that person hits the force-change page on first login.
 

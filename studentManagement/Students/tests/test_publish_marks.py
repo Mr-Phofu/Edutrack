@@ -38,7 +38,7 @@ class PublishMarksBase(LoggedInMixin, TestCase):
         )
         Enrollment.objects.create(student=cls.student, course=cls.course)
         cls.exam = Assessment.objects.create(course=cls.course, name="Exam", weight=Decimal("100"))
-        AssessmentMark.objects.create(student=cls.student, assessment=cls.exam, percentage=Decimal("80"))
+        AssessmentMark.objects.create(student=cls.student, assessment=cls.exam, score=Decimal("80"))
         cls.foreign = Assessment.objects.create(course=cls.other_course, name="Hidden Exam", weight=Decimal("100"))
         cls.url = reverse("lecturer_publish_marks")
 
@@ -126,7 +126,7 @@ class PublishedOnlyCalculationsTests(PublishMarksBase):
         self.assertIsNone(report["average"])
 
         self.sign_in(STUDENT_ID)
-        marks_page = self.client.get(reverse("student_marks"))
+        marks_page = self.client.get(reverse("student_grades"))
         self.assertEqual(marks_page.status_code, 200)
         self.assertNotContains(marks_page, "Exam")
         transcript = self.client.get(reverse("student_transcript"))

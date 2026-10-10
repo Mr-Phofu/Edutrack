@@ -23,7 +23,7 @@
 
                     <div class="auth-centre">
                         <h1 class="auth-title">Sign in</h1>
-                        <p class="auth-subtitle">Use your 8-digit User ID and password.</p>
+                        <p class="auth-subtitle">Use your User ID and password.</p>
                     </div>
 
                     <form id="loginForm" method="post" action="{% url 'login' %}" novalidate>
@@ -46,10 +46,10 @@
                                 <a class="auth-forgot" href="{% url 'forgot_password' %}" id="forgot">Forgot password?</a>
                             </div>
                             <input class="form-control{% if form.username.errors %} is-invalid{% endif %}" id="student-number" name="username" type="text"
-                                inputmode="numeric" autocomplete="username" required
+                                inputmode="text" autocomplete="username" required
                                 value="{{ form.username.value|default:'' }}"
-                                placeholder="e.g. 42104938" aria-describedby="student-number-hint student-number-feedback" />
-                            <p class="form-text mb-0" id="student-number-hint">8 digits. Students start with 4 or 5. Lecturers and admins start with 2 or 3.</p>
+                                placeholder="e.g. S2104938" aria-describedby="student-number-hint student-number-feedback" />
+                            <p class="form-text mb-0" id="student-number-hint">Students start with S. Admins start with A. Lectures start with L. Then 7 digits.</p>
                             <div class="invalid-feedback" id="student-number-feedback">
                                 {% for error in form.username.errors %}{{ error }}{% empty %}Enter your User ID.{% endfor %}
                             </div>

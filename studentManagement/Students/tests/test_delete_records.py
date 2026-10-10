@@ -51,7 +51,7 @@ class DeleteRecordsBase(LoggedInMixin, TestCase):
         cls.foreign_assessment = Assessment.objects.create(
             course=cls.other_course, name="Foreign", weight=Decimal("100")
         )
-        AssessmentMark.objects.create(student=cls.student, assessment=cls.assessment, percentage=Decimal("70"))
+        AssessmentMark.objects.create(student=cls.student, assessment=cls.assessment, score=Decimal("70"))
         Attendance.objects.create(student=cls.student, course=cls.course, class_date="2026-02-01", status="P")
         DisciplinaryHistory.objects.create(
             student=cls.student, points=-5, description="Late to class.", logged_by=cls.lecturer
@@ -82,7 +82,7 @@ class DeleteStudentAccessTests(DeleteRecordsBase):
 
     def test_unknown_student_is_404(self):
         self.sign_in(ADMIN_ID)
-        self.assertEqual(self.client.post(self.url("49999999"), {"confirm": "yes"}).status_code, 404)
+        self.assertEqual(self.client.post(self.url("S9999999"), {"confirm": "yes"}).status_code, 404)
 
 
 class DeleteStudentTests(DeleteRecordsBase):
@@ -120,11 +120,11 @@ class DeleteStudentTests(DeleteRecordsBase):
         self.assertEqual(row.target_type, "Student")
 
     def test_empty_student_needs_no_confirmation(self):
-        empty = make_student("42104950", first_name="Neo")
+        empty = make_student("S2104950", first_name="Neo")
         self.sign_in(ADMIN_ID)
         self.client.post(self.url(empty.student_number))
-        self.assertFalse(Student.objects.filter(student_number="42104950").exists())
-        self.assertFalse(User.objects.filter(username="42104950").exists())
+        self.assertFalse(Student.objects.filter(student_number="S2104950").exists())
+        self.assertFalse(User.objects.filter(username="S2104950").exists())
 
     def test_edit_page_has_csrf_and_confirm_prompt(self):
         self.sign_in(ADMIN_ID)

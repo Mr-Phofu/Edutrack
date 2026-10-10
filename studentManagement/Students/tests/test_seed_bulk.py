@@ -17,10 +17,10 @@ class SeedBulkCommandTests(LoggedInMixin, TestCase):
         call_command("seed_bulk", stdout=StringIO())
         bulk_students = Student.objects.filter(user__first_name="BulkSeed")
         self.assertGreaterEqual(bulk_students.count(), 500)
-        first = User.objects.get(username="48000000")
+        first = User.objects.get(username="S8000000")
         self.assertEqual(first.role, User.ROLE_STUDENT)
         self.assertTrue(first.check_password("BulkSeed#2026"))
-        self.assertTrue(first.username.startswith("4") or first.username.startswith("5"))
+        self.assertTrue(first.username.startswith("S"))
         self.assertEqual(len(first.username), 8)
         self.assertTrue(Course.objects.filter(course_code__startswith="BLK").exists())
 
@@ -39,7 +39,7 @@ class SeedBulkCommandTests(LoggedInMixin, TestCase):
 
     def test_clear_removes_only_generated_records(self):
         call_command("seed_bulk", stdout=StringIO())
-        keep = make_student("51234567")
+        keep = make_student("S1234567")
         call_command("seed_bulk", "--clear", stdout=StringIO())
         self.assertFalse(User.objects.filter(first_name="BulkSeed").exists())
         self.assertFalse(Course.objects.filter(course_code__startswith="BLK").exists())

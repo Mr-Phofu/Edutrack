@@ -20,11 +20,11 @@ from Students.models import (
 
 DEMO_PASSWORD = "Password123!"
 
-ADMIN_ID = "20010001"
-LECTURER_ID = "30010002"
-STUDENT_ID = "42104938"
-# The demo student used to have a 9-digit ID. That shape is no longer valid, so it is removed on every run.
-LEGACY_STUDENT_IDS = ("421049381",)
+ADMIN_ID = "A0010001"
+LECTURER_ID = "L0010002"
+STUDENT_ID = "S2104938"
+# Older demo IDs (9-digit, then 8-digit numbers) are removed on every run.
+LEGACY_STUDENT_IDS = ("421049381", "42104938", "20010001", "30010002")
 
 DEMO_ACCOUNTS = (
     {
@@ -43,7 +43,7 @@ DEMO_ACCOUNTS = (
     },
     {
         "username": STUDENT_ID,
-        "email": "42104938@edutrack.ac.za",
+        "email": "S2104938@edutrack.ac.za",
         "role": User.ROLE_STUDENT,
         "first_name": "Demo",
         "last_name": "Student",
@@ -124,7 +124,7 @@ class Command(BaseCommand):
         legacy = User.objects.filter(username__in=LEGACY_STUDENT_IDS)
         if legacy.exists():
             legacy.delete()
-            self.stdout.write("Removed legacy 9-digit demo account(s).")
+            self.stdout.write("Removed old demo account(s).")
 
     def _wipe_demo_data(self):
         # Delete the demo courses first, then the demo users.
@@ -173,7 +173,7 @@ class Command(BaseCommand):
                 AssessmentMark.objects.update_or_create(
                     student=student,
                     assessment=assessment,
-                    defaults={"percentage": Decimal(mark), "recorded_by": lecturer},
+                    defaults={"score": Decimal(mark), "recorded_by": lecturer},
                 )
 
         # One class a week, counting back from today

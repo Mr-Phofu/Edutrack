@@ -121,7 +121,7 @@ def _initial_for(user):
 
 
 def _switch_role(user, new_role, data):
-    # Swap the Admin / Lecture profile for the new role. The 8-digit ID stays the same.
+    # Swap the Admin / Lecture profile for the new role. The User ID stays the same.
     user_id = user.username
     if user.role == User.ROLE_ADMIN:
         Admin.objects.filter(user=user).delete()

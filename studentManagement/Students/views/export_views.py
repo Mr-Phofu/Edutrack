@@ -102,7 +102,7 @@ def _export_marks(course):
         rows = rows.filter(assessment__course=course)
     response = _csv_response("marks.csv")
     writer = csv.writer(response)
-    writer.writerow(["Student ID", "Student name", "Course code", "Assessment", "Percentage"])
+    writer.writerow(["Student ID", "Student name", "Course code", "Assessment", "Score"])
     for row in rows:
         writer.writerow(
             [
@@ -110,7 +110,7 @@ def _export_marks(course):
                 csv_safe(row.student.user.get_full_name() or row.student.user.username),
                 row.assessment.course_id,
                 csv_safe(row.assessment.name),
-                row.percentage,
+                row.score,
             ]
         )
     return response

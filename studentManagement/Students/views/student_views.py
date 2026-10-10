@@ -99,7 +99,7 @@ def student_performance_json(request):
 
 
 @student_required
-def student_marks(request):
+def student_grades(request):
     student = _current_student(request)
     summaries = _course_summaries(student)
     return render(
@@ -115,7 +115,7 @@ def student_marks(request):
 
 
 @student_required
-def student_attendance(request):
+def attendance_list(request):
     student = _current_student(request)
     records = student.attendance.select_related("course").order_by("-class_date")
 

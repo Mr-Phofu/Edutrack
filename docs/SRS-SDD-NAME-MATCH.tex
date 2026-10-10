@@ -1,0 +1,403 @@
+\documentclass{article}
+\usepackage[a4paper,landscape,margin=1.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{tabularray}
+
+% Breakable escaped underscore for \texttt identifiers.
+\DeclareRobustCommand{\us}{\_\discretionary{}{}{}}
+
+% tabularray through v2025C has no row{breakable=false} key. longtblr
+% already moves a row that does not fit. Each cell is still one minipage,
+% so the text inside a cell cannot continue on the next page. Padding
+% sits inside that box, so the row has no internal break point.
+\NewDocumentCommand{\UnbreakCell}{+m}{%
+  \minipage[t]{\hsize}%
+    \small\raggedright
+    \setlength{\parindent}{0pt}%
+    \setlength{\parskip}{0pt}%
+    \setlength{\emergencystretch}{3em}%
+    \vspace*{4pt}%
+    #1\par
+    \vspace{3pt}%
+  \endminipage
+}
+
+\SetTblrInner{
+  hlines = {wd=0.6pt},
+  vlines = {wd=0.6pt},
+  hline{2} = {wd=1pt},
+  rowhead = 1,
+  stretch = 0,
+  rowsep = 0pt,
+  colsep = 5pt,
+  cells = {cmd=\UnbreakCell},
+  row{1} = {font=\small\bfseries, bg=black!12},
+}
+\SetTblrOuter{
+  label = none,
+  entry = none,
+  presep = 0pt,
+  postsep = 0pt,
+  headsep = 0pt,
+  footsep = 0pt,
+}
+\SetTblrTemplate{caption}{empty}
+\SetTblrTemplate{capcont}{empty}
+\SetTblrTemplate{contfoot}{empty}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+
+\begin{document}
+\begin{center}
+{\LARGE\bfseries EduTrack --- SRS and SDD attribute names\par}
+\vspace{0.45em}
+{\Large Group 4, CMPG224\par}
+\end{center}
+
+\textbf{Correction.} The original app's names win. The SRS is used only when the original app has no name for a feature, and the SDD only after that. This page replaces the earlier note that renamed fields to SDD section 5.3.
+
+\textbf{Shipped names.}
+User IDs are the original shape: student \texttt{S} plus 7 digits, admin \texttt{A} plus 7 digits, lecture \texttt{L} plus 7 digits. Demo sign-in is \texttt{A0010001}, \texttt{L0010002}, and \texttt{S2104938}, password \texttt{Password123!}. \texttt{Enrollment.enrollment\us date} stays the original spelling. The stored mark is \texttt{score} (original \texttt{Grade.score}); migration \texttt{0009} renames the old \texttt{percentage} column. Role labels are Admin, Lecturer, and Student. Stored role codes stay \texttt{admin}, \texttt{lecturer}, and \texttt{student}. Class names \texttt{Lecture}, \texttt{Admin}, and \texttt{Enrollment} stay. Student grades and attendance views use the original function names \texttt{student\us grades} and \texttt{attendance\us list}.
+
+\textbf{SRS or SDD only where the original app is silent.}
+Archive, the audit log, published assessments, analytics, and conduct export are not in the original \texttt{models.py}. Those names follow the SRS (marks, assessment, Present\slash{}Absent, Administrator, Lecturer, Student). Late and Excused stay beside Present and Absent. Features the SRS describes but this app does not build stay unimplemented: 30-minute logout, 3-fail lock, student-wide search, report date range, and automatic 3--5 year archive.
+
+The tables below were drafted when SDD names were being applied. Where a row disagrees with this correction, the correction is the one that shipped.
+
+SWE\_G4 on GitHub was not edited. The remote \texttt{https://github.com/Group-four-SWE/SWE\us G4.git} was left as it is. This note covers the EduTrack models in this project only.
+
+\clearpage
+\section*{Role and status labels}
+Stored values and the words shown for them. A label change does not add a role.
+\begin{longtblr}{
+  colspec = {X[1.15,l,t] X[1.15,l,t] X[1.15,l,t] X[1.2,l,t] X[1.25,l,t]},
+}
+\textbf{SDD attribute} & \textbf{SRS name} & \textbf{App name before} & \textbf{App name now} & \textbf{Status} \\
+\texttt{role} value admin &
+Administrator. The decision table also says Admin. &
+Stored \texttt{admin}. Label Admin. &
+Stored \texttt{admin}. Label Administrator. &
+Label renamed. The stored value was kept. \\
+\texttt{role} value lecturer. SDD 5.3 stores this as staff. &
+Lecturer &
+Stored \texttt{lecturer}. Label Lecturer. &
+Stored \texttt{lecturer}. Label Lecturer. &
+Kept. The value was not renamed to staff. \\
+\texttt{role} value student. SDD 5.3 lists manager as its third value. SDD 7 says Student. &
+Student &
+Stored \texttt{student}. Label Student. &
+Stored \texttt{student}. Label Student. &
+Kept. A manager value was not added. \\
+\texttt{role} value staff &
+Staff, in the shall-text &
+Not stored &
+Not stored &
+Kept out. The app has no Staff role. \\
+\texttt{role} value manager &
+Manager, described as read-only &
+Not stored &
+Not stored &
+Kept out. The app has no Manager role. \\
+Attendance \texttt{P} &
+Present &
+\texttt{P}, Present &
+\texttt{P}, Present &
+Matched \\
+Attendance \texttt{A} &
+Absent &
+\texttt{A}, Absent &
+\texttt{A}, Absent &
+Matched \\
+Attendance \texttt{L} &
+Not in the Present or Absent pair &
+\texttt{L}, Late &
+\texttt{L}, Late &
+Kept on purpose \\
+Attendance \texttt{E} &
+Not in the Present or Absent pair &
+\texttt{E}, Excused &
+\texttt{E}, Excused &
+Kept on purpose \\
+\texttt{enrollment\us status} value \texttt{active} &
+Student standing, not the enrolment date &
+\texttt{active}, Active &
+\texttt{active}, Active &
+Matched \\
+\texttt{enrollment\us status} value \texttt{suspended} &
+Student standing &
+\texttt{suspended}, Suspended &
+\texttt{suspended}, Suspended &
+Matched \\
+\texttt{enrollment\us status} value \texttt{graduated} &
+Student standing &
+\texttt{graduated}, Graduated &
+\texttt{graduated}, Graduated &
+Matched \\
+\texttt{enrollment\us status} value \texttt{withdrawn} &
+Student standing &
+\texttt{withdrawn}, Withdrawn &
+\texttt{withdrawn}, Withdrawn &
+Matched \\
+\end{longtblr}
+
+\clearpage
+\section*{User account}
+\texttt{User} is the login account. Three SDD names are properties on the Django columns that were already there.
+\begin{longtblr}{
+  colspec = {X[1.15,l,t] X[1.05,l,t] X[1.2,l,t] X[1.35,l,t] X[1.25,l,t]},
+}
+\textbf{SDD attribute} & \textbf{SRS name} & \textbf{App name before} & \textbf{App name now} & \textbf{Status} \\
+\texttt{user\us id} (integer) &
+User ID, the 8-digit ID &
+\texttt{username} &
+\texttt{username}. Property \texttt{user\us id} returns it. &
+Kept on purpose \\
+\texttt{password\us hash} &
+Password, stored as a hash &
+\texttt{password} &
+\texttt{password}. Property \texttt{password\us hash} returns it. &
+Kept on purpose \\
+\texttt{created\us at} &
+Date the account was created &
+\texttt{date\us joined} &
+\texttt{date\us joined}. Property \texttt{created\us at} returns it. &
+Kept on purpose \\
+\texttt{role} &
+Role &
+\texttt{role} &
+\texttt{role} &
+Matched. Values are in the role table. \\
+\texttt{is\us active} &
+Active, or deactivated &
+\texttt{is\us active} &
+\texttt{is\us active} &
+Matched \\
+\texttt{username} &
+User ID &
+\texttt{username} &
+\texttt{username} &
+Matched to the SRS \\
+\texttt{email} &
+E-mail &
+\texttt{email} &
+\texttt{email} &
+Matched \\
+\texttt{first\us name} &
+First name &
+\texttt{first\us name} &
+\texttt{first\us name} &
+Matched \\
+\texttt{last\us name} &
+Last name &
+\texttt{last\us name} &
+\texttt{last\us name} &
+Matched \\
+Not an SDD 5.3 column &
+Archived account &
+\texttt{is\us archived} &
+\texttt{is\us archived} &
+App field for the manual archive. Kept. \\
+Not an SDD 5.3 column &
+When the account was archived &
+\texttt{archived\us at} &
+\texttt{archived\us at} &
+App field. Kept. \\
+\end{longtblr}
+
+\clearpage
+\section*{Profiles}
+Administrator, lecturer, and student profiles. The class \texttt{Lecture} was not renamed.
+\begin{longtblr}{
+  colspec = {X[1.2,l,t] X[1.05,l,t] X[1.15,l,t] X[1.2,l,t] X[1.35,l,t]},
+}
+\textbf{SDD attribute} & \textbf{SRS name} & \textbf{App name before} & \textbf{App name now} & \textbf{Status} \\
+Admin \texttt{employee\us id} &
+Employee ID, and the User ID &
+\texttt{employee\us id} &
+\texttt{employee\us id} &
+Name matched. SDD 5.3 sets VARCHAR(8). The column allows 20 characters. The app checks an 8-digit rule. \\
+Admin \texttt{office\us number} &
+Office &
+\texttt{office\us number} &
+\texttt{office\us number} &
+Matched \\
+Admin label &
+Administrator &
+Admin Employee ID &
+Administrator Employee ID &
+Label renamed. The class is still \texttt{Admin}. \\
+Lecturer class &
+Lecturer &
+Class \texttt{Lecture} &
+Class \texttt{Lecture} &
+Kept on purpose \\
+Lecture \texttt{employee\us id} &
+Employee ID &
+\texttt{employee\us id} &
+\texttt{employee\us id} &
+Name matched. The same 8-digit check as the administrator. \\
+\texttt{department} &
+Department &
+\texttt{department} &
+\texttt{department} &
+Matched \\
+Lecturer label &
+Lecturer &
+Lecture Employee ID &
+Lecturer Employee ID &
+Label renamed. The class name was kept. \\
+\texttt{student\us number} &
+Student number, and the User ID &
+\texttt{student\us number} &
+\texttt{student\us number} &
+Name matched. SDD 5.3 sets VARCHAR(8). The column allows 20 characters. The app checks an 8-digit rule. \\
+\texttt{phone\us number} &
+Phone number &
+\texttt{phone\us number} &
+\texttt{phone\us number} &
+Matched \\
+\texttt{date\us of\us birth} &
+Date of birth &
+\texttt{date\us of\us birth} &
+\texttt{date\us of\us birth} &
+Matched. Added in migration 0004. \\
+\texttt{enrollment\us status} &
+Standing, not the enrolment date &
+\texttt{enrollment\us status} &
+\texttt{enrollment\us status} &
+Kept. The spelling stays so it is not confused with \texttt{enrolment\us date}. \\
+\end{longtblr}
+
+\clearpage
+\section*{Course, enrolment, and marks}
+The SDD mark is the Grade field \texttt{score}. The app stores that value on \texttt{AssessmentMark}.
+\begin{longtblr}{
+  colspec = {X[1.15,l,t] X[1.1,l,t] X[1.2,l,t] X[1.2,l,t] X[1.35,l,t]},
+}
+\textbf{SDD attribute} & \textbf{SRS name} & \textbf{App name before} & \textbf{App name now} & \textbf{Status} \\
+\texttt{course\us code} &
+Course code &
+\texttt{course\us code} &
+\texttt{course\us code} &
+Matched \\
+\texttt{course\us name} &
+Course name &
+\texttt{course\us name} &
+\texttt{course\us name} &
+Matched \\
+\texttt{credits} &
+Credits &
+\texttt{credits} &
+\texttt{credits} &
+Matched \\
+\texttt{max\us capacity} &
+Capacity &
+\texttt{max\us capacity} &
+\texttt{max\us capacity} &
+Matched \\
+Lecturer on the course &
+Lecturer &
+\texttt{lecture}, a foreign key to \texttt{Lecture} &
+\texttt{lecture} &
+Kept. The column follows the class name. \\
+Not an SDD 5.3 column &
+Archived course &
+\texttt{is\us archived}, \texttt{archived\us at} &
+\texttt{is\us archived}, \texttt{archived\us at} &
+App fields for the manual archive. Kept. \\
+Enrolment date &
+Enrolment date &
+\texttt{enrollment\us date} &
+\texttt{enrolment\us date} &
+Renamed to the SRS spelling. Migration 0001 still creates \texttt{enrollment\us date}. \\
+Enrolment class &
+Enrolment &
+Class \texttt{Enrollment} &
+Class \texttt{Enrollment} &
+Kept on purpose \\
+Related name on the course &
+--- &
+\texttt{courses\us registerd} &
+\texttt{courses\us registerd} &
+Kept. The related name was not corrected. \\
+Grade \texttt{score} &
+Mark, a percentage from 0 to 100 &
+\texttt{percentage} &
+\texttt{score} &
+Renamed to the SDD name. Migration 0001 still creates \texttt{percentage}. \\
+\texttt{date\us recorded} &
+Date recorded &
+\texttt{date\us recorded} &
+\texttt{date\us recorded} &
+Matched \\
+Grade class &
+Mark &
+Class \texttt{AssessmentMark} &
+Class \texttt{AssessmentMark} &
+Kept. The class was not renamed to Grade. \\
+Index on the mark value &
+--- &
+\texttt{students\us mark\us percentage\us idx} &
+\texttt{students\us mark\us score\us idx} &
+Renamed with the field. Migration 0002 still names the percentage index. \\
+Not a separate SDD 5.3 column &
+Assessment name and weight &
+\texttt{name}, \texttt{weight} &
+\texttt{name}, \texttt{weight} &
+App fields. Kept. \\
+Not an SDD 5.3 column &
+Published, so the student can see the mark &
+\texttt{published}, \texttt{published\us at} &
+\texttt{published}, \texttt{published\us at} &
+App fields for publish marks. Kept. \\
+\end{longtblr}
+
+\clearpage
+\section*{Attendance and conduct}
+Present and Absent already matched. Conduct keeps the three SDD names, plus the points column the app uses.
+\begin{longtblr}{
+  colspec = {X[1.2,l,t] X[1.15,l,t] X[1.15,l,t] X[1.15,l,t] X[1.3,l,t]},
+}
+\textbf{SDD attribute} & \textbf{SRS name} & \textbf{App name before} & \textbf{App name now} & \textbf{Status} \\
+\texttt{class\us date} &
+Class date &
+\texttt{class\us date} &
+\texttt{class\us date} &
+Matched \\
+\texttt{status} &
+Present or Absent &
+\texttt{P}, \texttt{L}, \texttt{A}, \texttt{E} &
+\texttt{P}, \texttt{L}, \texttt{A}, \texttt{E} &
+\texttt{P} and \texttt{A} matched. \texttt{L} and \texttt{E} were kept on purpose. \\
+\texttt{incident\us date} &
+Incident date &
+\texttt{incident\us date} &
+\texttt{incident\us date} &
+Matched \\
+\texttt{description} &
+Description &
+\texttt{description} &
+\texttt{description} &
+Matched \\
+\texttt{action\us taken} &
+Action taken &
+\texttt{action\us taken} &
+\texttt{action\us taken} &
+Matched \\
+Not in the SDD conduct trio &
+Conduct points &
+\texttt{points} &
+\texttt{points} &
+App field. Kept. \\
+\texttt{logged\us by} &
+The SRS names the administrator as the person who adds the incident &
+\texttt{logged\us by} &
+\texttt{logged\us by} &
+Kept. A lecturer logs the row. \\
+\end{longtblr}
+
+\end{document}

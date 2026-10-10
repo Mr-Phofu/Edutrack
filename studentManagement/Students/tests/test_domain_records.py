@@ -107,7 +107,7 @@ class AdminEditStudentTests(DomainRecordBase):
 
     def test_unknown_student_is_404(self):
         self.sign_in(ADMIN_ID)
-        self.assertEqual(self.client.get(reverse("admin_edit_student", args=["49999999"])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("admin_edit_student", args=["S9999999"])).status_code, 404)
 
 
 class AdminEditCourseTests(DomainRecordBase):

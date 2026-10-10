@@ -1,8 +1,8 @@
 {% with current=request.resolver_match.url_name %}
 {% if shell_user.role == "student" %}
 <a class="sidebar-link {% if current == 'student_dashboard' %}active{% endif %}" href="{% url 'student_dashboard' %}" title="Dashboard"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Dashboard</span></a>
-<a class="sidebar-link {% if current == 'student_marks' %}active{% endif %}" href="{% url 'student_marks' %}" title="My Grades"><i class="bi bi-award" aria-hidden="true"></i><span>My Grades</span></a>
-<a class="sidebar-link {% if current == 'student_attendance' %}active{% endif %}" href="{% url 'student_attendance' %}" title="Attendance"><i class="bi bi-calendar-check" aria-hidden="true"></i><span>Attendance</span></a>
+<a class="sidebar-link {% if current == 'student_grades' %}active{% endif %}" href="{% url 'student_grades' %}" title="My Grades"><i class="bi bi-award" aria-hidden="true"></i><span>My Grades</span></a>
+<a class="sidebar-link {% if current == 'attendance_list' %}active{% endif %}" href="{% url 'attendance_list' %}" title="Attendance"><i class="bi bi-calendar-check" aria-hidden="true"></i><span>Attendance</span></a>
 <a class="sidebar-link {% if current == 'student_report' %}active{% endif %}" href="{% url 'student_report' %}" title="Academic Report"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><span>Academic Report</span></a>
 <a class="sidebar-link {% if current == 'student_transcript' %}active{% endif %}" href="{% url 'student_transcript' %}" title="Transcript"><i class="bi bi-file-earmark-ruled" aria-hidden="true"></i><span>Transcript</span></a>
 <a class="sidebar-link {% if current == 'student_module_registration' %}active{% endif %}" href="{% url 'student_module_registration' %}" title="Module Registration"><i class="bi bi-journal-plus" aria-hidden="true"></i><span>Module Registration</span></a>

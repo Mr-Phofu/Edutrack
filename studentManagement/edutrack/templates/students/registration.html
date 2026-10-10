@@ -8,7 +8,7 @@
   <section class="card">
     <div class="card-header">
       <h2 class="card-title">New Account</h2>
-      <p class="card-subtitle small mb-0">All IDs are exactly 8 digits. Student IDs start with 4 or 5 (e.g. 42104938). Lecturer and admin IDs start with 2 or 3 (e.g. 20010001, 30010002). Leave User ID blank (or use Generate) to pick an unused one.</p>
+      <p class="card-subtitle small mb-0">Student IDs start with S (e.g. S2104938). Admin IDs start with A (e.g. A0010001). Lecture IDs start with L (e.g. L0010002). Then 7 digits. Leave User ID blank (or use Generate) to pick an unused one.</p>
     </div>
     <div class="card-body">
       <form method="post" action="{% url 'admin_create_user' %}" id="create-user-form" class="row g-3">

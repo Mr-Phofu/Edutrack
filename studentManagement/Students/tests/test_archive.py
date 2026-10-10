@@ -17,7 +17,7 @@ from .helpers import (
     make_student,
 )
 
-SECOND_ADMIN_ID = "20010009"
+SECOND_ADMIN_ID = "A0010009"
 
 
 class ArchiveBase(LoggedInMixin, TestCase):

@@ -36,7 +36,7 @@ def add_course(code, credits, lecturer=None, max_capacity=500):
 def add_mark(student, course, percentage, name="Exam", weight="100"):
     """Give a student one mark in a course. A single assessment of weight 100 makes it the final mark."""
     assessment, _ = Assessment.objects.get_or_create(course=course, name=name, defaults={"weight": Decimal(weight)})
-    return AssessmentMark.objects.create(student=student, assessment=assessment, percentage=Decimal(str(percentage)))
+    return AssessmentMark.objects.create(student=student, assessment=assessment, score=Decimal(str(percentage)))
 
 
 # ---------------------------------------------------------------------------
@@ -129,7 +129,7 @@ class AcademicTranscriptTests(LoggedInMixin, TestCase):
     def test_distinction_boundary_is_75(self):
         course = self.enrol("AAA111", 12, mark=75)
         self.assertEqual(self.transcript().context["standing"], "Distinction / Cum Laude")
-        AssessmentMark.objects.update(percentage=Decimal("74.99"))
+        AssessmentMark.objects.update(score=Decimal("74.99"))
         self.assertEqual(self.transcript().context["standing"], "Good Standing")
         self.assertEqual(course.course_code, "AAA111")
 
@@ -138,7 +138,7 @@ class AcademicTranscriptTests(LoggedInMixin, TestCase):
         response = self.transcript()
         self.assertEqual(response.context["standing"], "Probation")
         self.assertEqual(response.context["credits_completed"], 0)
-        AssessmentMark.objects.update(percentage=Decimal("50"))
+        AssessmentMark.objects.update(score=Decimal("50"))
         self.assertEqual(self.transcript().context["standing"], "Good Standing")
 
     def test_no_marks_gives_no_results_state(self):
@@ -185,7 +185,7 @@ class ModuleRegistrationTests(LoggedInMixin, TestCase):
     def setUpTestData(cls):
         cls.student = make_student(STUDENT_ID)
         cls.other_student = make_student(OTHER_STUDENT_ID)
-        cls.third_student = make_student("42104940")
+        cls.third_student = make_student("S2104940")
         cls.lecturer = make_lecturer(LECTURER_ID)
         make_admin(ADMIN_ID)
         cls.course = add_course("AAA111", 12, lecturer=cls.lecturer, max_capacity=2)
@@ -263,7 +263,7 @@ class ModuleRegistrationTests(LoggedInMixin, TestCase):
         self.act("enroll")
         self.assertEqual(self.course.courses_registerd.count(), 2)
 
-        self.sign_in("42104940")
+        self.sign_in("S2104940")
         response = self.act("enroll")
         self.assertEqual(self.course.courses_registerd.count(), 2)
         self.assertFalse(Enrollment.objects.filter(student=self.third_student).exists())
@@ -280,14 +280,14 @@ class ModuleRegistrationTests(LoggedInMixin, TestCase):
         Enrollment.objects.create(student=self.other_student, course=self.course)
         self.sign_in(STUDENT_ID)
         self.act("drop")
-        self.sign_in("42104940")
+        self.sign_in("S2104940")
         self.act("enroll")
         self.assertTrue(Enrollment.objects.filter(student=self.third_student, course=self.course).exists())
 
     def test_full_course_shows_full_badge_and_disabled_button(self):
         Enrollment.objects.create(student=self.student, course=self.course)
         Enrollment.objects.create(student=self.other_student, course=self.course)
-        self.sign_in("42104940")
+        self.sign_in("S2104940")
         response = self.client.get(self.url)
         self.assertContains(response, "Full")
         self.assertContains(response, "disabled")

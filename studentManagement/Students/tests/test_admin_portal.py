@@ -17,11 +17,11 @@ from Students.utils import (
 
 from .helpers import ADMIN_ID, LECTURER_ID, STUDENT_ID, LoggedInMixin, make_admin, make_lecturer, make_student
 
-VALID_STAFF_IDS = ["20010001", "30010002", "20000000", "29999999", "30000000", "39999999"]
+VALID_STAFF_IDS = ["A0010001", "L0010002", "A0000000", "A9999999", "L0000000", "L9999999"]
 INVALID_STAFF_IDS = [
     "10010001",  # first digit 1
-    "40010001",  # first digit 4 belongs to students
-    "50010001",
+    "S0010001",  # first digit 4 belongs to students
+    "S0010001",
     "00010001",
     "2001000",  # 7 digits
     "200100011",  # 9 digits
@@ -32,10 +32,10 @@ INVALID_STAFF_IDS = [
     "20 10001",
     "２００１０００１",  # full-width digits are not digits for our purposes
 ]
-VALID_STUDENT_IDS = ["42104938", "50000000", "49999999", "40000000", "59999999"]
+VALID_STUDENT_IDS = ["S2104938", "S0000000", "S9999999", "S0000000", "S9999999"]
 INVALID_STUDENT_IDS = [
-    "32104938",  # first digit 3 belongs to staff
-    "22104938",
+    "L2104938",  # first digit 3 belongs to staff
+    "A2104938",
     "62104938",
     "02104938",
     "4210493",  # 7 digits
@@ -53,9 +53,13 @@ class IdValidationRuleTests(SimpleTestCase):
         for value in VALID_STAFF_IDS:
             with self.subTest(value=value):
                 self.assertTrue(is_valid_staff_id(value))
-                self.assertTrue(is_valid_user_id_for_role(value, "admin"))
-                self.assertTrue(is_valid_user_id_for_role(value, "lecturer"))
                 self.assertFalse(is_valid_user_id_for_role(value, "student"))
+                if value.startswith("A"):
+                    self.assertTrue(is_valid_user_id_for_role(value, "admin"))
+                    self.assertFalse(is_valid_user_id_for_role(value, "lecturer"))
+                else:
+                    self.assertTrue(is_valid_user_id_for_role(value, "lecturer"))
+                    self.assertFalse(is_valid_user_id_for_role(value, "admin"))
 
     def test_invalid_staff_ids(self):
         for value in INVALID_STAFF_IDS:
@@ -81,12 +85,12 @@ class IdValidationRuleTests(SimpleTestCase):
     def test_none_and_unknown_roles_are_rejected(self):
         self.assertFalse(is_valid_student_number(None))
         self.assertFalse(is_valid_staff_id(None))
-        self.assertFalse(is_valid_user_id_for_role("42104938", "teacher"))
-        self.assertFalse(is_valid_user_id_for_role("42104938", ""))
+        self.assertFalse(is_valid_user_id_for_role("S2104938", "teacher"))
+        self.assertFalse(is_valid_user_id_for_role("S2104938", ""))
 
     def test_surrounding_spaces_are_ignored(self):
-        self.assertTrue(is_valid_student_number(" 42104938 "))
-        self.assertTrue(is_valid_staff_id(" 20010001 "))
+        self.assertTrue(is_valid_student_number(" S2104938 "))
+        self.assertTrue(is_valid_staff_id(" A0010001 "))
 
     def test_default_password_value(self):
         self.assertEqual(DEFAULT_PASSWORD, "Password123!")
@@ -95,8 +99,9 @@ class IdValidationRuleTests(SimpleTestCase):
 class GeneratedIdTests(TestCase):
     def test_generated_ids_are_eight_digits_with_the_right_prefix(self):
         for _ in range(25):
-            self.assertRegex(generate_student_number(), r"^[45][0-9]{7}$")
-            self.assertRegex(generate_staff_id(Admin), r"^[23][0-9]{7}$")
+            self.assertRegex(generate_student_number(), r"^S[0-9]{7}$")
+            self.assertRegex(generate_staff_id(Admin), r"^A[0-9]{7}$")
+            self.assertRegex(generate_staff_id(Lecture), r"^L[0-9]{7}$")
 
 
 class ModelIdValidationTests(TestCase):
@@ -104,29 +109,29 @@ class ModelIdValidationTests(TestCase):
         user = User(username="421049381", role=User.ROLE_STUDENT)
         with self.assertRaises(ValidationError):
             user.save()
-        user = User.objects.create_user(username="42104938", role=User.ROLE_STUDENT)
+        user = User.objects.create_user(username="S2104938", role=User.ROLE_STUDENT)
         with self.assertRaises(ValidationError):
             Student.objects.create(user=user, student_number="421049381")
 
     def test_staff_id_cannot_be_used_as_student_number(self):
-        user = User.objects.create_user(username="20010001", role=User.ROLE_ADMIN)
+        user = User.objects.create_user(username="A0010001", role=User.ROLE_ADMIN)
         with self.assertRaises(ValidationError):
-            Student.objects.create(user=user, student_number="20010001")
+            Student.objects.create(user=user, student_number="A0010001")
 
 
 class CreateUserFormTests(TestCase):
     def build(self, **overrides):
-        data = {"role": "student", "user_id": "42104938", "first_name": "Sam", "last_name": "S", "password": ""}
+        data = {"role": "student", "user_id": "S2104938", "first_name": "Sam", "last_name": "S", "password": ""}
         data.update(overrides)
         return CreateUserForm(data)
 
     def test_valid_ids_pass_for_each_role(self):
-        for role, user_id in (("student", "42104938"), ("student", "51234567"), ("lecturer", "30010002"), ("admin", "20010001")):
+        for role, user_id in (("student", "S2104938"), ("student", "S1234567"), ("lecturer", "L0010002"), ("admin", "A0010001")):
             with self.subTest(role=role, user_id=user_id):
                 self.assertTrue(self.build(role=role, user_id=user_id).is_valid())
 
     def test_wrong_prefix_for_role_is_rejected(self):
-        for role, user_id in (("student", "30010002"), ("student", "20010001"), ("admin", "42104938"), ("lecturer", "51234567")):
+        for role, user_id in (("student", "L0010002"), ("student", "A0010001"), ("admin", "S2104938"), ("lecturer", "S1234567")):
             with self.subTest(role=role, user_id=user_id):
                 form = self.build(role=role, user_id=user_id)
                 self.assertFalse(form.is_valid())
@@ -162,7 +167,7 @@ class CreateUserFormTests(TestCase):
         self.assertIn("password", weak.errors)
 
     def test_duplicate_id_is_rejected(self):
-        make_student("42104938")
+        make_student("S2104938")
         form = self.build()
         self.assertFalse(form.is_valid())
         self.assertIn("user_id", form.errors)
@@ -171,19 +176,19 @@ class CreateUserFormTests(TestCase):
         form = self.build(user_id="")
         self.assertTrue(form.is_valid())
         user_id = form.cleaned_data["user_id"]
-        self.assertRegex(user_id, r"^[45][0-9]{7}$")
+        self.assertRegex(user_id, r"^S[0-9]{7}$")
         self.assertTrue(is_valid_student_number(user_id))
 
     def test_blank_staff_id_generates_valid_id(self):
         form = self.build(role="admin", user_id="")
         self.assertTrue(form.is_valid())
-        self.assertRegex(form.cleaned_data["user_id"], r"^[23][0-9]{7}$")
+        self.assertRegex(form.cleaned_data["user_id"], r"^A[0-9]{7}$")
 
     def test_office_must_be_a_known_campus_office(self):
-        bad = self.build(role="admin", user_id="20010088", office_number="B204")
+        bad = self.build(role="admin", user_id="A0010088", office_number="B204")
         self.assertFalse(bad.is_valid())
         self.assertIn("office_number", bad.errors)
-        good = self.build(role="admin", user_id="20010088", office_number="Library")
+        good = self.build(role="admin", user_id="A0010088", office_number="Library")
         self.assertTrue(good.is_valid())
         self.assertEqual(good.cleaned_data["office_number"], "Library")
 
@@ -213,9 +218,9 @@ class CreateUserViewTests(LoggedInMixin, TestCase):
         for user_id in (LECTURER_ID, STUDENT_ID):
             self.sign_in(user_id)
             self.assertEqual(self.client.get(self.url).status_code, 403, user_id)
-            response = self.post(role="student", user_id="42104999")
+            response = self.post(role="student", user_id="S2104999")
             self.assertEqual(response.status_code, 403, user_id)
-        self.assertFalse(User.objects.filter(username="42104999").exists())
+        self.assertFalse(User.objects.filter(username="S2104999").exists())
 
     # -- page --
 
@@ -224,41 +229,41 @@ class CreateUserViewTests(LoggedInMixin, TestCase):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
-        self.assertContains(response, "exactly 8 digits")
+        self.assertContains(response, "start with S")
         self.assertContains(response, 'id="generate-user-id"')
 
     # -- creating --
 
     def test_creates_a_student_with_the_default_password(self):
         self.sign_in(ADMIN_ID)
-        response = self.post(role="student", user_id="42104999")
+        response = self.post(role="student", user_id="S2104999")
         self.assertRedirects(response, reverse("admin_dashboard"), fetch_redirect_response=False)
-        user = User.objects.get(username="42104999")
+        user = User.objects.get(username="S2104999")
         self.assertEqual(user.role, User.ROLE_STUDENT)
         self.assertTrue(user.check_password(DEFAULT_PASSWORD))
-        self.assertTrue(Student.objects.filter(student_number="42104999", user=user).exists())
+        self.assertTrue(Student.objects.filter(student_number="S2104999", user=user).exists())
 
     def test_creates_a_lecturer_and_an_admin(self):
         self.sign_in(ADMIN_ID)
-        self.post(role="lecturer", user_id="30010099", department="FENG")
-        self.post(role="admin", user_id="20010099")
-        self.assertEqual(Lecture.objects.get(employee_id="30010099").department, "FENG")
-        new_admin = User.objects.get(username="20010099")
+        self.post(role="lecturer", user_id="L0010099", department="FENG")
+        self.post(role="admin", user_id="A0010099")
+        self.assertEqual(Lecture.objects.get(employee_id="L0010099").department, "FENG")
+        new_admin = User.objects.get(username="A0010099")
         self.assertTrue(new_admin.is_staff)
-        self.assertTrue(Admin.objects.filter(employee_id="20010099").exists())
+        self.assertTrue(Admin.objects.filter(employee_id="A0010099").exists())
         self.assertTrue(new_admin.check_password(DEFAULT_PASSWORD))
 
     def test_a_typed_password_is_used_instead_of_the_default(self):
         self.sign_in(ADMIN_ID)
-        self.post(role="student", user_id="42104998", password="Str0ng-Pass-99")
-        user = User.objects.get(username="42104998")
+        self.post(role="student", user_id="S2104998", password="Str0ng-Pass-99")
+        user = User.objects.get(username="S2104998")
         self.assertTrue(user.check_password("Str0ng-Pass-99"))
         self.assertFalse(user.check_password(DEFAULT_PASSWORD))
 
     def test_success_message_mentions_the_default_password(self):
         self.sign_in(ADMIN_ID)
         response = self.client.post(
-            self.url, {"role": "student", "user_id": "42104997", "password": ""}, follow=True
+            self.url, {"role": "student", "user_id": "S2104997", "password": ""}, follow=True
         )
         messages = [str(message) for message in response.context["messages"]]
         self.assertTrue(any("default password" in text for text in messages))
@@ -266,11 +271,11 @@ class CreateUserViewTests(LoggedInMixin, TestCase):
     def test_invalid_ids_create_nothing_and_show_errors(self):
         self.sign_in(ADMIN_ID)
         attempts = [
-            ("student", "30010009"),  # staff prefix for a student
+            ("student", "L0010009"),  # staff prefix for a student
             ("student", "421049381"),  # 9 digits
             ("student", "4210493"),  # 7 digits
             ("student", "4210493x"),  # not digits
-            ("admin", "42104938"),  # student prefix for an admin
+            ("admin", "S2104938"),  # student prefix for an admin
             ("lecturer", "10010001"),  # unknown prefix
             ("lecturer", "2001000"),
         ]
@@ -297,7 +302,7 @@ class CreateUserViewTests(LoggedInMixin, TestCase):
         created = Student.objects.exclude(student_number__in=before)
         self.assertEqual(created.count(), 1)
         number = created.get().student_number
-        self.assertRegex(number, r"^[45][0-9]{7}$")
+        self.assertRegex(number, r"^S[0-9]{7}$")
         self.assertTrue(is_valid_student_number(number))
         self.assertTrue(User.objects.filter(username=number, role=User.ROLE_STUDENT).exists())
         self.assertNotIn(number, (STUDENT_ID, ADMIN_ID, LECTURER_ID))
@@ -312,16 +317,16 @@ class CreateUserViewTests(LoggedInMixin, TestCase):
         self.assertEqual(len(numbers), 2)
         self.assertEqual(len(set(numbers)), 2)
         for number in numbers:
-            self.assertRegex(number, r"^[45][0-9]{7}$")
+            self.assertRegex(number, r"^S[0-9]{7}$")
 
     def test_create_admin_with_campus_office(self):
         self.sign_in(ADMIN_ID)
-        self.post(role="admin", user_id="20010088", office_number="Examinations")
-        self.assertEqual(Admin.objects.get(employee_id="20010088").office_number, "Examinations")
+        self.post(role="admin", user_id="A0010088", office_number="Examinations")
+        self.assertEqual(Admin.objects.get(employee_id="A0010088").office_number, "Examinations")
 
     def test_create_admin_rejects_unknown_office(self):
         self.sign_in(ADMIN_ID)
-        response = self.post(role="admin", user_id="20010088", office_number="Room A101")
+        response = self.post(role="admin", user_id="A0010088", office_number="Room A101")
         self.assertEqual(response.status_code, 200)
         self.assertIn("office_number", response.context["form"].errors)
-        self.assertFalse(User.objects.filter(username="20010088").exists())
+        self.assertFalse(User.objects.filter(username="A0010088").exists())

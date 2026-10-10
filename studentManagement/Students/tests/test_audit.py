@@ -95,37 +95,37 @@ class AuditEventTests(AuditBase):
             reverse("admin_create_user"),
             {
                 "role": "student",
-                "user_id": "42104999",
+                "user_id": "S2104999",
                 "first_name": "New",
                 "last_name": "Student",
                 "password": "",
             },
         )
         created = self.latest(AuditLog.ACTION_USER_CREATE)
-        self.assertEqual(created.target_id, "42104999")
+        self.assertEqual(created.target_id, "S2104999")
 
-        target = User.objects.get(username="42104999")
+        target = User.objects.get(username="S2104999")
         self.client.post(
-            reverse("admin_edit_user", args=["42104999"]),
+            reverse("admin_edit_user", args=["S2104999"]),
             {"first_name": "Updated", "last_name": "Student", "email": "u@edutrack.ac.za", "role": "student"},
         )
-        self.assertEqual(self.latest(AuditLog.ACTION_USER_EDIT).target_id, "42104999")
+        self.assertEqual(self.latest(AuditLog.ACTION_USER_EDIT).target_id, "S2104999")
 
-        self.client.post(reverse("admin_toggle_active", args=["42104999"]), {"action": "deactivate"})
-        self.assertEqual(self.latest(AuditLog.ACTION_USER_DEACTIVATE).target_id, "42104999")
+        self.client.post(reverse("admin_toggle_active", args=["S2104999"]), {"action": "deactivate"})
+        self.assertEqual(self.latest(AuditLog.ACTION_USER_DEACTIVATE).target_id, "S2104999")
 
-        self.client.post(reverse("admin_toggle_active", args=["42104999"]), {"action": "activate"})
-        self.assertEqual(self.latest(AuditLog.ACTION_USER_ACTIVATE).target_id, "42104999")
+        self.client.post(reverse("admin_toggle_active", args=["S2104999"]), {"action": "activate"})
+        self.assertEqual(self.latest(AuditLog.ACTION_USER_ACTIVATE).target_id, "S2104999")
 
-        self.client.post(reverse("admin_reset_password", args=["42104999"]))
-        self.assertEqual(self.latest(AuditLog.ACTION_PASSWORD_RESET).target_id, "42104999")
+        self.client.post(reverse("admin_reset_password", args=["S2104999"]))
+        self.assertEqual(self.latest(AuditLog.ACTION_PASSWORD_RESET).target_id, "S2104999")
 
-        self.client.post(reverse("admin_delete_user", args=["42104999"]), {"confirm_text": "42104999"})
+        self.client.post(reverse("admin_delete_user", args=["S2104999"]), {"confirm_text": "S2104999"})
         deleted = self.latest(AuditLog.ACTION_USER_DELETE)
-        self.assertEqual(deleted.target_id, "42104999")
-        self.assertFalse(User.objects.filter(username="42104999").exists())
+        self.assertEqual(deleted.target_id, "S2104999")
+        self.assertFalse(User.objects.filter(username="S2104999").exists())
         # The log row is kept after the account is gone
-        self.assertTrue(AuditLog.objects.filter(action=AuditLog.ACTION_USER_DELETE, target_id="42104999").exists())
+        self.assertTrue(AuditLog.objects.filter(action=AuditLog.ACTION_USER_DELETE, target_id="S2104999").exists())
 
     def test_forced_password_change_is_logged(self):
         self.student.user.set_password(DEFAULT_PASSWORD)
@@ -143,7 +143,7 @@ class AuditEventTests(AuditBase):
         self.sign_in(LECTURER_ID)
         self.client.post(
             reverse("lecturer_mark_entry"),
-            {"student_number": STUDENT_ID, "assessment": self.assessment.pk, "percentage": "80"},
+            {"student_number": STUDENT_ID, "assessment": self.assessment.pk, "score": "80"},
         )
         created = self.latest(AuditLog.ACTION_MARK_CREATE)
         self.assertIsNotNone(created)
@@ -152,14 +152,14 @@ class AuditEventTests(AuditBase):
 
         self.client.post(
             reverse("lecturer_mark_entry"),
-            {"student_number": STUDENT_ID, "assessment": self.assessment.pk, "percentage": "90"},
+            {"student_number": STUDENT_ID, "assessment": self.assessment.pk, "score": "90"},
         )
         updated = self.latest(AuditLog.ACTION_MARK_UPDATE)
         self.assertIsNotNone(updated)
         self.assertIn("->", updated.details)
         self.assertIn("80", updated.details)
         self.assertIn("90", updated.details)
-        self.assertEqual(AssessmentMark.objects.get(student=self.student, assessment=self.assessment).percentage, Decimal("90.00"))
+        self.assertEqual(AssessmentMark.objects.get(student=self.student, assessment=self.assessment).score, Decimal("90.00"))
 
     def test_course_create_delete_and_enrolment_changes(self):
         self.sign_in(ADMIN_ID)
@@ -169,12 +169,12 @@ class AuditEventTests(AuditBase):
         )
         self.assertEqual(self.latest(AuditLog.ACTION_COURSE_CREATE).target_id, "CMPG500")
 
-        extra = make_student("42104960")
+        extra = make_student("S2104960")
         self.client.post(
             reverse("admin_allocate_course"),
             {"course": "CMPG500", "student": extra.student_number},
         )
-        self.assertEqual(self.latest(AuditLog.ACTION_ENROLMENT_ADD).target_id, "42104960")
+        self.assertEqual(self.latest(AuditLog.ACTION_ENROLMENT_ADD).target_id, "S2104960")
 
         self.client.post(reverse("admin_delete_course", args=["CMPG500"]), {"confirm": "yes"})
         self.assertEqual(self.latest(AuditLog.ACTION_COURSE_DELETE).target_id, "CMPG500")

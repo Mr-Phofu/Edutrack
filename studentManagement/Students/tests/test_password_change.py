@@ -29,7 +29,7 @@ class ForcedPasswordChangeBase(LoggedInMixin, TestCase):
         cls.new_lecturer = make_lecturer(LECTURER_ID, password=DEFAULT_PASSWORD)
         cls.new_admin = make_admin(ADMIN_ID, password=DEFAULT_PASSWORD)
         # An established account with its own password
-        cls.settled = make_student("42104939", password=PASSWORD)
+        cls.settled = make_student("S2104939", password=PASSWORD)
         cls.force_url = reverse("force_password_change")
 
     def assertForced(self, response):
@@ -40,7 +40,7 @@ class ForcedPasswordChangeBase(LoggedInMixin, TestCase):
 class MiddlewareRedirectTests(ForcedPasswordChangeBase):
     def test_default_password_is_redirected_from_every_dashboard(self):
         pages = {
-            STUDENT_ID: ["student_dashboard", "student_marks", "student_transcript", "student_module_registration"],
+            STUDENT_ID: ["student_dashboard", "student_grades", "student_transcript", "student_module_registration"],
             LECTURER_ID: ["lecturer_roster", "lecturer_mark_entry"],
             ADMIN_ID: ["admin_dashboard", "course_list", "admin_create_user"],
         }
@@ -73,9 +73,9 @@ class MiddlewareRedirectTests(ForcedPasswordChangeBase):
         self.assertTrue(any("default password" in text for text in messages))
 
     def test_users_with_their_own_password_are_not_redirected(self):
-        self.sign_in("42104939", PASSWORD)
+        self.sign_in("S2104939", PASSWORD)
         self.assertEqual(self.client.get(reverse("student_dashboard")).status_code, 200)
-        self.assertEqual(self.client.get(reverse("student_marks")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("student_grades")).status_code, 200)
 
     def test_anonymous_users_are_not_touched_by_the_middleware(self):
         response = self.client.get(reverse("student_dashboard"))
@@ -202,13 +202,13 @@ class ForcePasswordChangeViewTests(ForcedPasswordChangeBase):
         self.assertTrue(response.context["form"].errors)
 
     def test_page_is_not_a_back_door_for_people_with_their_own_password(self):
-        self.sign_in("42104939", PASSWORD)
+        self.sign_in("S2104939", PASSWORD)
         self.assertRedirects(self.client.get(self.force_url), reverse("dashboard_redirect"), fetch_redirect_response=False)
         response = self.client.post(
             self.force_url, {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD}
         )
         self.assertRedirects(response, reverse("dashboard_redirect"), fetch_redirect_response=False)
-        self.assertTrue(User.objects.get(username="42104939").check_password(PASSWORD))
+        self.assertTrue(User.objects.get(username="S2104939").check_password(PASSWORD))
 
 
 class AdminCreatedAccountFlowTests(LoggedInMixin, TestCase):
@@ -217,11 +217,11 @@ class AdminCreatedAccountFlowTests(LoggedInMixin, TestCase):
         self.sign_in(ADMIN_ID)
         self.client.post(
             reverse("admin_create_user"),
-            {"role": "student", "user_id": "42104777", "first_name": "New", "last_name": "Student", "password": ""},
+            {"role": "student", "user_id": "S2104777", "first_name": "New", "last_name": "Student", "password": ""},
         )
         self.client.logout()
 
-        response = self.client.post(reverse("login"), {"username": "42104777", "password": DEFAULT_PASSWORD}, follow=True)
+        response = self.client.post(reverse("login"), {"username": "S2104777", "password": DEFAULT_PASSWORD}, follow=True)
         self.assertEqual(response.redirect_chain[-1][0], reverse("force_password_change"))
 
         self.client.post(
@@ -234,8 +234,8 @@ class AdminCreatedAccountFlowTests(LoggedInMixin, TestCase):
         self.sign_in(ADMIN_ID)
         self.client.post(
             reverse("admin_create_user"),
-            {"role": "student", "user_id": "42104778", "password": "Str0ng-Pass-99"},
+            {"role": "student", "user_id": "S2104778", "password": "Str0ng-Pass-99"},
         )
         self.client.logout()
-        self.assertTrue(self.client.login(username="42104778", password="Str0ng-Pass-99"))
+        self.assertTrue(self.client.login(username="S2104778", password="Str0ng-Pass-99"))
         self.assertEqual(self.client.get(reverse("student_dashboard")).status_code, 200)

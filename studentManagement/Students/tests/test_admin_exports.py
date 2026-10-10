@@ -30,7 +30,7 @@ class AdminExportBase(LoggedInMixin, TestCase):
         )
         Enrollment.objects.create(student=cls.student, course=cls.course)
         assessment = Assessment.objects.create(course=cls.course, name="=Exam", weight=Decimal("100"))
-        AssessmentMark.objects.create(student=cls.student, assessment=assessment, percentage=Decimal("70"))
+        AssessmentMark.objects.create(student=cls.student, assessment=assessment, score=Decimal("70"))
         Attendance.objects.create(
             student=cls.student, course=cls.course, class_date=date(2026, 3, 1), status=Attendance.STATUS_PRESENT
         )
@@ -85,12 +85,12 @@ class AdminExportCsvTests(AdminExportBase):
 
     def test_course_filter_hides_other_courses(self):
         other = Course.objects.create(course_code="CMPG999", course_name="Other", credits=8, lecture=self.lecturer)
-        extra = make_student("42104970")
+        extra = make_student("S2104970")
         Enrollment.objects.create(student=extra, course=other)
         self.sign_in(ADMIN_ID)
         body = self.client.get(
             reverse("admin_export_csv"), {"dataset": "enrolments", "course": "CMPG111"}
         ).content.decode("utf-8")
         self.assertIn(STUDENT_ID, body)
-        self.assertNotIn("42104970", body)
+        self.assertNotIn("S2104970", body)
         self.assertNotIn("CMPG999", body)

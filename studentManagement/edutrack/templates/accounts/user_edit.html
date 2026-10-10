@@ -8,7 +8,7 @@
   <section class="card">
     <div class="card-header">
       <h2 class="card-title">Edit Account {{ target.username }}</h2>
-      <p class="card-subtitle small mb-0">The User ID cannot be changed. Student IDs start with 4 or 5 and stay students; staff IDs start with 2 or 3 and can be admin or lecturer.</p>
+      <p class="card-subtitle small mb-0">The User ID cannot be changed. S IDs stay students. A IDs are admins. L IDs are lectures.</p>
     </div>
     <div class="card-body">
       <form method="post" action="{% url 'admin_edit_user' target.username %}" id="edit-user-form" class="row g-3">

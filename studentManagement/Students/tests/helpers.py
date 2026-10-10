@@ -9,12 +9,12 @@ PASSWORD = "EduTrack#Test2026"
 # The default password handed to new accounts (the middleware redirects people who still have it)
 DEFAULT_PASSWORD = "Password123!"
 
-# Example IDs that follow the rules
-ADMIN_ID = "20010001"
-LECTURER_ID = "30010002"
-OTHER_LECTURER_ID = "30010003"
-STUDENT_ID = "42104938"
-OTHER_STUDENT_ID = "42104939"
+# Same shape as the original app: letter plus 7 digits
+ADMIN_ID = "A0010001"
+LECTURER_ID = "L0010002"
+OTHER_LECTURER_ID = "L0010003"
+STUDENT_ID = "S2104938"
+OTHER_STUDENT_ID = "S2104939"
 
 
 def make_student(number, first_name="Test", last_name="", password=PASSWORD):

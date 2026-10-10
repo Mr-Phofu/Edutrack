@@ -5,8 +5,8 @@ Password for every generated account: BulkSeed#2026
 (not the default Password123!, so the forced-password middleware lets them through).
 
 IDs:
-  students  48000000-48000499  (4xxxxxxx)
-  lecturers 38000000-38000009  (3xxxxxxx)
+  students  S8000000-S8000499
+  lecturers L8000000-L8000009
   courses   BLK101-BLK120
 
 --clear removes only these generated rows (first_name BulkSeed, course codes BLK*).
@@ -45,11 +45,12 @@ ENROLMENTS_PER_STUDENT = 3
 
 
 def _student_ids():
-    return [str(STUDENT_START + index) for index in range(STUDENT_COUNT)]
+    # S + 7 digits. 48000000 becomes S8000000.
+    return [f"S{(STUDENT_START + index) % 10000000:07d}" for index in range(STUDENT_COUNT)]
 
 
 def _lecturer_ids():
-    return [str(LECTURER_START + index) for index in range(LECTURER_COUNT)]
+    return [f"L{(LECTURER_START + index) % 10000000:07d}" for index in range(LECTURER_COUNT)]
 
 
 def _course_codes():
@@ -207,7 +208,7 @@ class Command(BaseCommand):
         )
         mark_rows = []
         for student in students:
-            lecturer = lecturers[int(student.student_number) % len(lecturers)]
+            lecturer = lecturers[int(student.student_number[1:]) % len(lecturers)]
             for course in chosen[student.student_number]:
                 for assessment in assessments_by_course[course.course_code]:
                     key = (student.student_number, assessment.id)
@@ -218,7 +219,7 @@ class Command(BaseCommand):
                         AssessmentMark(
                             student=student,
                             assessment=assessment,
-                            percentage=percent,
+                            score=percent,
                             recorded_by=lecturer,
                         )
                     )

@@ -29,7 +29,7 @@ def _count_for_student(queryset):
 
 def _avg_mark_for_student(queryset):
     return Subquery(
-        queryset.order_by().values("student_id").annotate(_avg=Avg("percentage")).values("_avg")[:1],
+        queryset.order_by().values("student_id").annotate(_avg=Avg("score")).values("_avg")[:1],
         output_field=DecimalField(max_digits=7, decimal_places=2),
     )
 
@@ -202,7 +202,7 @@ def student_result_rows(students, course=None):
             mark = summary["final_mark"]
         else:
             percents = list(
-                student.assessment_marks.filter(assessment__published=True).values_list("percentage", flat=True)
+                student.assessment_marks.filter(assessment__published=True).values_list("score", flat=True)
             )
             if percents:
                 mark = sum(percents) / len(percents)
