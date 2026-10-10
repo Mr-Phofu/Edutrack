@@ -2,23 +2,27 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
+from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from ..audit import log_action
 from ..decorators import admin_required
+from ..retention import maybe_run_auto_archive
 from ..forms import AllocateCourseForm, CourseForm, CreateUserForm, EditCourseForm, ForcePasswordChangeForm
 from ..reports import institutional_report
-from ..utils import DEFAULT_PASSWORD
+from ..utils import DEFAULT_PASSWORD, generate_user_id_for_role
 from ..models import Admin, AssessmentMark, Attendance, AuditLog, Course, Enrollment, Lecture, Student, User
 
 
 @admin_required
 def admin_dashboard(request):
+    # Once a day, and only when AUTO_ARCHIVE is on. Tests leave it off.
+    maybe_run_auto_archive()
     overview = institutional_report()
     context = {
         "student_count": Student.objects.filter(user__is_archived=False).count(),
@@ -90,6 +94,17 @@ def create_user(request):
         return redirect("admin_dashboard")
 
     return render(request, "students/registration.html", {"form": form})
+
+
+@login_required
+@admin_required
+@require_GET
+def generate_user_id(request):
+    # A, L or S plus 7 digits that are not already taken.
+    role = (request.GET.get("role") or "").strip()
+    if role not in dict(User.ROLE_CHOICES):
+        return JsonResponse({"error": "Pick a role first."}, status=400)
+    return JsonResponse({"user_id": generate_user_id_for_role(role)})
 
 
 @login_required

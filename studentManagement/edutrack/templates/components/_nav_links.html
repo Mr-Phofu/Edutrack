@@ -1,6 +1,7 @@
 {% with current=request.resolver_match.url_name %}
 {% if shell_user.role == "student" %}
 <a class="sidebar-link {% if current == 'student_dashboard' %}active{% endif %}" href="{% url 'student_dashboard' %}" title="Dashboard"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Dashboard</span></a>
+<a class="sidebar-link {% if current == 'student_search' %}active{% endif %}" href="{% url 'student_search' %}" title="Search"><i class="bi bi-search" aria-hidden="true"></i><span>Search</span></a>
 <a class="sidebar-link {% if current == 'student_grades' %}active{% endif %}" href="{% url 'student_grades' %}" title="My Grades"><i class="bi bi-award" aria-hidden="true"></i><span>My Grades</span></a>
 <a class="sidebar-link {% if current == 'attendance_list' %}active{% endif %}" href="{% url 'attendance_list' %}" title="Attendance"><i class="bi bi-calendar-check" aria-hidden="true"></i><span>Attendance</span></a>
 <a class="sidebar-link {% if current == 'student_report' %}active{% endif %}" href="{% url 'student_report' %}" title="Academic Report"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><span>Academic Report</span></a>

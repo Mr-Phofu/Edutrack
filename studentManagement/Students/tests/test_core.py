@@ -292,9 +292,11 @@ class AccessControlTests(TestCase):
         response = self.client.post(reverse("login"), {"username": "S2104938", "password": "wrong"})
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.context["form"].is_valid())
+        self.assertIn("password or user id is incorrect", response.context["form"].non_field_errors())
         response = self.client.post(reverse("login"), {"username": "abc", "password": PASSWORD})
         self.assertEqual(response.status_code, 200)
-        self.assertIn("username", response.context["form"].errors)
+        self.assertIn("password or user id is incorrect", response.context["form"].non_field_errors())
+        self.assertNotIn("username", response.context["form"].errors)
 
     def test_login_does_not_follow_outside_next_urls(self):
         response = self.client.post(
@@ -644,12 +646,13 @@ class RealTemplateTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Every school process, in one place.")
         self.assertContains(response, reverse("login"))
-        self.assertContains(response, ">Login</a>")
+        self.assertContains(response, ">Sign in</a>")
+        self.assertEqual(response.content.decode().lower().count(">sign in</a>"), 1)
         self.assertNotContains(response, 'name="username"')
 
     def test_every_page_renders_for_its_role(self):
         pages = {
-            "S2104938": ["student_dashboard", "student_grades", "attendance_list", "student_report"],
+            "S2104938": ["student_dashboard", "student_search", "student_grades", "attendance_list", "student_report"],
             "L0010002": ["lecturer_roster", "lecturer_assessment_create", "lecturer_mark_entry", "lecturer_conduct"],
             "A0010001": ["admin_dashboard", "course_list", "admin_create_user", "admin_allocate_course"],
         }
@@ -675,10 +678,9 @@ class RealTemplateTests(TestCase):
         response = self.client.get(reverse("course_list"))
         delete_url = reverse("admin_delete_course", args=["DEMO111"])
         self.assertContains(response, 'action="%s"' % delete_url)
-        self.assertContains(
-            response,
-            "onclick=\"return confirm('Are you sure? Deleting this course removes associated marks and attendance.');\"",
-        )
+        self.assertContains(response, "Are you sure you want to delete this course")
+        self.assertContains(response, 'id="delete-course-DEMO111"')
+        self.assertNotContains(response, "return confirm(")
         self.assertContains(response, "Delete Course")
 
     def test_deleting_course_from_the_page_cascades_marks_and_attendance(self):
@@ -704,13 +706,15 @@ class RealTemplateTests(TestCase):
     def test_empty_states(self):
         make_student("S2104941")
         self.sign_in("S2104941")
-        for name in ("student_dashboard", "student_grades", "attendance_list", "student_report"):
+        for name in ("student_dashboard", "student_report"):
             self.assertContains(self.client.get(reverse(name)), "No enrolled courses found.", msg_prefix=name)
+        for name in ("student_grades", "attendance_list"):
+            self.assertContains(self.client.get(reverse(name)), "No records yet.", msg_prefix=name)
         self.client.logout()
 
         self.sign_in("A0010001")
         Course.objects.all().delete()
-        self.assertContains(self.client.get(reverse("course_list")), "No courses found.")
+        self.assertContains(self.client.get(reverse("course_list")), "No records yet.")
 
     def test_student_report_context_and_markup(self):
         self.sign_in("S2104938")

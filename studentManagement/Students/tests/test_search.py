@@ -140,7 +140,7 @@ class AdminSearchViewTests(SearchBase):
         self.sign_in(ADMIN_ID)
         response = self.client.get(self.url(), {"entity": "student", "role": "lecturer"})
         self.assertEqual(response.context["rows"], [])
-        self.assertContains(response, "No records found.")
+        self.assertContains(response, "No records yet.")
 
     def test_lecturer_and_course_entities(self):
         self.sign_in(ADMIN_ID)
@@ -175,7 +175,7 @@ class AdminSearchViewTests(SearchBase):
     def test_empty_state_copy(self):
         self.sign_in(ADMIN_ID)
         response = self.client.get(self.url(), {"entity": "student", "q": "zzzz-not-a-person"})
-        self.assertContains(response, "No records found.")
+        self.assertContains(response, "No records yet.")
         self.assertContains(response, 'id="filter-form"')
         self.assertContains(response, 'name="q"')
         self.assertContains(response, 'name="entity"')
@@ -235,3 +235,31 @@ class SearchQueryHelperTests(SearchBase):
 
         lecturers = list(search_lecturers({"department": "FENG"}, self.admin.user).values_list("employee_id", flat=True))
         self.assertEqual(lecturers, [OTHER_LECTURER_ID])
+
+
+class StudentDirectoryTests(SearchBase):
+    def test_student_searches_only_their_own_records(self):
+        self.sign_in(STUDENT_ID)
+        page = self.client.get(reverse("student_search"))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'name="q"')
+        self.assertNotContains(page, OTHER_STUDENT_ID)
+        self.assertNotContains(page, "Bongani")
+
+        found = self.client.get(reverse("student_search"), {"q": "Web"})
+        self.assertContains(found, "CMPG111")
+        self.assertContains(found, "Test 1")
+        self.assertNotContains(found, OTHER_STUDENT_ID)
+        self.assertNotContains(found, "CMPG999")
+
+        missed = self.client.get(reverse("student_search"), {"q": "Bongani"})
+        self.assertContains(missed, "No records yet.")
+        self.assertNotContains(missed, OTHER_STUDENT_ID)
+
+    def test_student_search_is_not_an_admin_page(self):
+        self.sign_in(STUDENT_ID)
+        self.assertEqual(self.client.get(reverse("admin_search")).status_code, 403)
+        self.sign_in(ADMIN_ID)
+        self.assertEqual(self.client.get(reverse("student_search")).status_code, 403)
+        self.sign_in(LECTURER_ID)
+        self.assertEqual(self.client.get(reverse("student_search")).status_code, 403)

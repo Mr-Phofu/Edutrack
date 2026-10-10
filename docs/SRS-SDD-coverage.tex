@@ -1,0 +1,258 @@
+\documentclass{article}
+\usepackage[a4paper,landscape,margin=1.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{tabularray}
+
+% Breakable escaped underscore for \texttt identifiers.
+\DeclareRobustCommand{\us}{\_\discretionary{}{}{}}
+
+% tabularray through v2025C has no row{breakable=false} key. longtblr
+% already moves a row that does not fit. Each cell is still one minipage,
+% so the text inside a cell cannot continue on the next page. Padding
+% sits inside that box, so the row has no internal break point.
+\NewDocumentCommand{\UnbreakCell}{+m}{%
+  \minipage[t]{\hsize}%
+    \small\raggedright
+    \setlength{\parindent}{0pt}%
+    \setlength{\parskip}{0pt}%
+    \setlength{\emergencystretch}{3em}%
+    \vspace*{4pt}%
+    #1\par
+    \vspace{3pt}%
+  \endminipage
+}
+
+\SetTblrInner{
+  hlines = {wd=0.6pt},
+  vlines = {wd=0.6pt},
+  hline{2} = {wd=1pt},
+  rowhead = 1,
+  stretch = 0,
+  rowsep = 0pt,
+  colsep = 5pt,
+  cells = {cmd=\UnbreakCell},
+  row{1} = {font=\small\bfseries, bg=black!12},
+}
+\SetTblrOuter{
+  label = none,
+  entry = none,
+  presep = 0pt,
+  postsep = 0pt,
+  headsep = 0pt,
+  footsep = 0pt,
+}
+% No "Table N" caption and no "Continued on next page" line.
+\SetTblrTemplate{caption}{empty}
+\SetTblrTemplate{capcont}{empty}
+\SetTblrTemplate{contfoot}{empty}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+
+\begin{document}
+\section*{EduTrack --- SRS and SDD coverage}
+Group 4. This list compares the requirements with the Django app in \texttt{studentManagement\slash{}}. It does not add features.
+
+\textbf{SRS used:} \texttt{CMPG224 SRS\us Group\us 4.docx} (Student Information System \slash{} EduTrack).
+
+\textbf{SDD used:} \texttt{Project Scopes and Documentations\slash{}CMPG224 SDD\us Group\us 4.pdf} (v1.0, 13\slash{}09\slash{}2026).
+
+\textbf{Code:} \texttt{EduTrack-Project\slash{}studentManagement\slash{}}. URL names are from \texttt{Students\slash{}urls.py}. Test names are from \texttt{Students\slash{}tests\slash{}}.
+
+Where the two documents disagree, the row names the document.
+
+\textbf{Demo logins (after \texttt{python manage.py seed\us demo}):} admin \texttt{20010001}, lecturer \texttt{30010002}, student \texttt{42104938}. Password \texttt{Password123!}. The first sign-in is sent to \texttt{\slash{}password\slash{}change\slash{}} before any other page; use the new password after that. Seed also loads courses \texttt{DEMO111} and \texttt{DEMO121} for that student. Start the app with \texttt{python manage.py runserver} and open \texttt{\slash{}login\slash{}}.
+
+\clearpage
+\section*{A. Implemented as the SRS and SDD describe}
+\begin{longtblr}{
+  colspec = {Q[1.8cm,l,t] X[36,l,t] X[40,l,t] X[24,l,t]},
+}
+\textbf{ID} & \textbf{What it does} & \textbf{How to test in the app} & \textbf{Automated test} \\
+FR01 &
+A registered user signs in with a User ID and password, and can sign out. Each role opens its own home. &
+Open \texttt{\slash{}login\slash{}}. Admin lands on \texttt{\slash{}admin-panel\slash{}}. Lecturer lands on Class Roster \texttt{\slash{}lecturer\slash{}roster\slash{}}. Student lands on \texttt{\slash{}student\slash{}dashboard\slash{}}. Use Sign out (it posts to \texttt{\slash{}logout\slash{}}). &
+\texttt{test\us core.py} (\texttt{AccessControlTests}, \texttt{RoleViewTests}, \texttt{RealTemplateTests}) \\
+UC01 &
+An administrator registers a person, blocks a duplicate ID, and stores a login with the profile. A blank password is the default password. &
+Admin $\rightarrow$ Create User \texttt{\slash{}admin-panel\slash{}users\slash{}create\slash{}}. Add a student with a new 8-digit ID starting with 4 or 5 and leave the password blank. Submit the same ID again and expect a duplicate error. Sign in with that ID and \texttt{Password123!}. &
+\texttt{test\us admin\us portal.py} (\texttt{CreateUserFormTests}, \texttt{CreateUserViewTests}) \\
+FR04 &
+An administrator creates, edits, deactivates, and deletes accounts, including related student information. Deactivate keeps the records. Delete user asks for the User ID. Delete student asks for confirmation and removes enrolments, marks, attendance, and conduct. &
+Admin $\rightarrow$ Users \texttt{\slash{}admin-panel\slash{}users\slash{}}. Edit the demo student, deactivate, and confirm that login is refused, then reactivate. Delete asks you to type the User ID. On a spare student, confirm delete and check that enrolments, marks, attendance, and conduct are gone. &
+\texttt{test\us user\us management.py} (\texttt{EditUserTests}, \texttt{DeactivateTests}, \texttt{DeleteUserTests}); \texttt{test\us delete\us records.py} (\texttt{DeleteStudentTests}) \\
+FR05 &
+The system keeps a timestamped, append-only record of profile activity: sign-in, sign-out, user changes, passwords, courses, enrolments, and mark create or update. &
+Sign in and out as the student. Admin $\rightarrow$ Audit log \texttt{\slash{}admin-panel\slash{}audit-log\slash{}}. Filter by actor or date and find those events. The page has no edit or delete for a row. &
+\texttt{test\us audit.py} (\texttt{AuditEventTests}, \texttt{AuditViewerFilterTests}, \texttt{AuditAccessTests}) \\
+FR06 &
+New domain records are added with the required fields. Admin adds users and courses. A lecturer adds assessments, marks, attendance, and conduct for their own courses. &
+Admin $\rightarrow$ Academics, create a course at \texttt{\slash{}admin-panel\slash{}courses\slash{}create\slash{}}. Lecturer $\rightarrow$ Assessments \texttt{\slash{}lecturer\slash{}assessments\slash{}new\slash{}} on \texttt{DEMO111}, then Mark Entry, Mark Attendance from Class Roster, and Conduct. Saving a mark for another lecturer's course is refused. &
+\texttt{test\us core.py} (\texttt{RoleViewTests}); \texttt{test\us lecturer\us portal.py} (\texttt{BulkMarkEntryTests}, \texttt{MarkAttendanceTests}); \texttt{test\us domain\us records.py} (\texttt{AdminEditCourseTests}) \\
+FR07 &
+A lecturer edits a mark and the save is timestamped. \texttt{AssessmentMark.date\us recorded} updates, and an audit row is written. &
+Lecturer $\rightarrow$ Mark Entry \texttt{\slash{}lecturer\slash{}marks\slash{}}, open a \texttt{DEMO111} assessment, change \texttt{42104938}'s mark, and save. Admin $\rightarrow$ Audit log and filter for the mark update. &
+\texttt{test\us audit.py} (\texttt{AuditEventTests}); \texttt{test\us lecturer\us portal.py} (\texttt{BulkMarkEntryTests}) \\
+FR08 &
+An administrator permanently deletes domain records after confirmation. Deleting a course removes its marks and attendance. Student and user delete are as in FR04. &
+Admin $\rightarrow$ Academics \texttt{\slash{}admin-panel\slash{}courses\slash{}}. Delete a course that has students and confirm. Its marks and attendance are removed. Prefer a course you created, so \texttt{DEMO111} stays available for the other checks. &
+\texttt{test\us core.py} (\texttt{RoleViewTests}, \texttt{RealTemplateTests}); \texttt{test\us delete\us records.py} (\texttt{DeleteStudentTests}) \\
+FR09 &
+Domain records can be searched with at least three filters: text, role, department, course, enrolment, attendance range, mark range, and archived. A lecturer only sees their own courses. &
+Admin $\rightarrow$ Search \texttt{\slash{}admin-panel\slash{}search\slash{}}. Search \texttt{42104938}, course \texttt{DEMO111}, and a mark range. Lecturer $\rightarrow$ Search \texttt{\slash{}lecturer\slash{}search\slash{}} and confirm the course list is only \texttt{DEMO111} and \texttt{DEMO121}. &
+\texttt{test\us search.py} (\texttt{SearchFormTests}, \texttt{AdminSearchViewTests}, \texttt{LecturerSearchScopeTests}, \texttt{SearchQueryHelperTests}) \\
+FR10 &
+A student views their marks and overall academic performance. Unpublished assessments stay hidden. &
+Student $\rightarrow$ My Grades \texttt{\slash{}student\slash{}marks\slash{}}, Transcript \texttt{\slash{}student\slash{}transcript\slash{}}, and Dashboard \texttt{\slash{}student\slash{}dashboard\slash{}}. Lecturer unpublishes one assessment (UC03). Refresh My Grades: that mark is hidden. &
+\texttt{test\us student\us portal.py} (\texttt{AcademicTranscriptTests}, \texttt{OverallStandingTests}); \texttt{test\us publish\us marks.py} (\texttt{PublishedOnlyCalculationsTests}); \texttt{test\us core.py} (\texttt{RoleViewTests}) \\
+UC03 &
+A lecturer enters marks inside 0--100 and publishes them so students can see them. &
+Lecturer $\rightarrow$ Mark Entry. Enter \texttt{101} or \texttt{-1} and expect a rejection. Enter \texttt{80} and save. Publish Marks \texttt{\slash{}lecturer\slash{}publish\slash{}}: unpublish, then publish. Student $\rightarrow$ My Grades shows only the published mark. &
+\texttt{test\us publish\us marks.py} (\texttt{PublishToggleTests}, \texttt{PublishedOnlyCalculationsTests}); \texttt{test\us lecturer\us portal.py} (\texttt{BulkMarkEntryTests}); \texttt{test\us core.py} (\texttt{RoleViewTests}) \\
+FR13 &
+Users can export data as CSV: admin users, enrolments, attendance, and marks, plus a lecturer course marksheet. &
+Admin $\rightarrow$ Export CSV \texttt{\slash{}admin-panel\slash{}export\slash{}csv\slash{}} and download each kind. Lecturer $\rightarrow$ Class Roster $\rightarrow$ Export Marksheet (CSV) for \texttt{DEMO111} (\texttt{\slash{}lecturer\slash{}courses\slash{}DEMO111\slash{}marksheet.csv}). &
+\texttt{test\us admin\us exports.py} (\texttt{AdminExportCsvTests}, \texttt{AdminExportAccessTests}); \texttt{test\us lecturer\us portal.py} (\texttt{ExportMarksheetTests}) \\
+FR15 &
+The system generates academic performance and attendance analytics for the student, the lecturer, and the institution. &
+Student $\rightarrow$ Dashboard and Attendance. Lecturer $\rightarrow$ Analytics \texttt{\slash{}lecturer\slash{}analytics\slash{}} (\texttt{DEMO121} is under the attendance sub-minimum). Admin $\rightarrow$ Reports \texttt{\slash{}admin-panel\slash{}reports\slash{}} for averages, pass rate, distinctions, attendance, and at-risk. &
+\texttt{test\us analytics.py} (\texttt{LecturerAnalyticsTests}, \texttt{AdminDashboardAnalyticsTests}); \texttt{test\us institutional\us report.py} (\texttt{ReportCalculationTests}); \texttt{test\us core.py} (\texttt{AttendanceTests}) \\
+UC05 &
+A lecturer picks a module and date, sets each enrolled student, and saves. Students can see attendance summaries. &
+Lecturer $\rightarrow$ Class Roster $\rightarrow$ Mark Attendance on \texttt{DEMO111} (\texttt{\slash{}lecturer\slash{}courses\slash{}DEMO111\slash{}attendance\slash{}}). Pick a date, set \texttt{42104938}, and save. Student $\rightarrow$ Attendance \texttt{\slash{}student\slash{}attendance\slash{}}. &
+\texttt{test\us lecturer\us portal.py} (\texttt{MarkAttendanceTests}); \texttt{test\us core.py} (\texttt{AttendanceTests}) \\
+FR16 &
+An administrator exports a student's disciplinary history, with student and date filters. A student opens only their own conduct page. &
+Admin $\rightarrow$ Conduct \texttt{\slash{}admin-panel\slash{}conduct\slash{}}. Filter student \texttt{42104938} and download \texttt{\slash{}admin-panel\slash{}conduct\slash{}export.csv}. Student $\rightarrow$ My Conduct \texttt{\slash{}student\slash{}conduct\slash{}} shows only that student's rows (seed adds two). &
+\texttt{test\us conduct\us history.py} (\texttt{ConductListTests}, \texttt{ConductCsvTests}, \texttt{ConductAccessTests}) \\
+NFR06 &
+Invalid input is rejected before it is saved: User IDs, e-mail, dates, marks (0--100), assessment weights (a course cannot exceed 100\%), and conduct points (-100 to 100, not zero). &
+On Create User, try a 9-digit ID. On edit, try a bad e-mail. On Mark Entry, try \texttt{150}. On Assessments, set weights that sum past 100\%. On Conduct, try \texttt{0} or \texttt{101}. On student edit, try a future date of birth. None of these save. &
+\texttt{test\us admin\us portal.py} (\texttt{IdValidationRuleTests}, \texttt{CreateUserFormTests}); \texttt{test\us core.py} (\texttt{UserIdSchemeTests}, \texttt{RoleViewTests}, \texttt{ConductTests}); \texttt{test\us user\us management.py} (\texttt{EditUserTests}); \texttt{test\us domain\us records.py} (\texttt{AdminEditStudentTests}); \texttt{test\us lecturer\us portal.py} (\texttt{BulkMarkEntryTests})
+\end{longtblr}
+
+\clearpage
+\section*{B. Implemented by an alternative route}
+\begin{longtblr}{
+  colspec = {Q[3.3cm,l,t] X[26,l,t] X[24,l,t] X[26,l,t] X[24,l,t]},
+}
+\textbf{Topic} & \textbf{Documents say} & \textbf{App does} & \textbf{How to test what the app actually does} & \textbf{Automated test} \\
+FR02 &
+SRS shall-text: Administrator, Staff, and Manager. The SRS decision table picks Admin, Lecturer, and Student, and its rationale talks about a read-only manager. SDD 5.3 stores \texttt{role} as admin, staff, or manager. SDD 7 names Admin, Lecturer, and Student. &
+Admin, Lecturer, and Student only. A Staff role and a read-only Manager are absent. \texttt{Students\slash{}decorators.py} returns 403 for the wrong role. &
+Sign in as the student and open \texttt{\slash{}admin-panel\slash{}} and \texttt{\slash{}lecturer\slash{}roster\slash{}}. Sign in as the lecturer and open \texttt{\slash{}admin-panel\slash{}}. Each wrong page is a 403. The Create User role list has those three roles. &
+\texttt{test\us core.py} (\texttt{AccessControlTests}, \texttt{RealTemplateTests}) \\
+Database &
+SRS dependencies name PostgreSQL. SDD 5.1 chooses PostgreSQL 18.4. SDD 3.3 also writes ``MYSQL 8.0 \slash{} PostgreSQL 14''. SDD 8 chooses SQLite for the student project. &
+\texttt{settings.py} uses SQLite (\texttt{db.sqlite3}). That matches the SDD 8 decision row. &
+After \texttt{seed\us demo}, confirm \texttt{studentManagement\slash{}db.sqlite3} exists and the three demo accounts can sign in. &
+Manual only \\
+NFR02 &
+SRS: passwords stored with bcrypt or an equivalent hash, never as plaintext. SDD 7: \texttt{authenticate()} uses a bcrypt library. &
+Real runs use Django's default PBKDF2 hasher. The test suite switches to MD5 while \texttt{test} is in the command. Passwords are hashed. &
+Create a user, then in a Django shell check \texttt{user.password}. It starts with \texttt{pbkdf2\us sha256\$}, not the typed password. &
+Manual only \\
+FR14 &
+SRS: export reports as PDF (no library named). SDD 7: \texttt{ReportGenerator.exportPDF()} via ReportLab. &
+Institutional report and the student academic report use an \textbf{Export to PDF} button and html2pdf.js (\texttt{edutrack\slash{}static\slash{}js\slash{}pdf-export.js}). Transcript has no PDF button. ReportLab is unused. &
+Admin $\rightarrow$ Reports \texttt{\slash{}admin-panel\slash{}reports\slash{}} $\rightarrow$ Export to PDF. Student $\rightarrow$ Academic Report \texttt{\slash{}student\slash{}report\slash{}} $\rightarrow$ Export to PDF. Transcript \texttt{\slash{}student\slash{}transcript\slash{}} has no PDF button. &
+\texttt{test\us institutional\us report.py} (\texttt{ReportCalculationTests}); \texttt{test\us core.py} (\texttt{RealTemplateTests}) \\
+FR11 &
+SRS: keep data for about 3--5 years. The SRS decision and SDD 7 call for automated archiving (SDD also names PostgreSQL partitioning). &
+An admin manually archives or restores users and courses at \texttt{\slash{}admin-panel\slash{}archive\slash{}}. Rows stay in the database (\texttt{is\us archived}, \texttt{archived\us at}). Nothing archives by age. &
+Admin $\rightarrow$ Archive \texttt{\slash{}admin-panel\slash{}archive\slash{}}. Archive the demo student, confirm Users and Search hide them, and confirm that login says the account has been archived. Restore them. &
+\texttt{test\us archive.py} (\texttt{ArchiveToggleTests}, \texttt{ArchiveAccessTests}) \\
+FR12 &
+SRS: a summary report of overall student information for a specified date range. &
+Admin institutional report at \texttt{\slash{}admin-panel\slash{}reports\slash{}} (averages, pass rate, distinctions, attendance, at-risk). Filters are department and course. Student academic report is \texttt{\slash{}student\slash{}report\slash{}}. &
+Admin $\rightarrow$ Reports. Filter department or course \texttt{DEMO111} and read the KPIs. There is no from\slash{}to date. Student $\rightarrow$ Academic Report and read the course table. &
+\texttt{test\us institutional\us report.py} (\texttt{ReportCalculationTests}, \texttt{ReportAccessTests}); \texttt{test\us core.py} (\texttt{RealTemplateTests}) \\
+UC05 &
+SRS and the SDD attendance table: status is Present or Absent only (SDD enum \texttt{P} \slash{} \texttt{A}). &
+The register also has Late and Excused. Attendance percentage counts Present and Late, and leaves Excused out. &
+Lecturer $\rightarrow$ Mark Attendance on \texttt{DEMO111}. The status list includes Present, Late, Absent, and Excused. Save a Late and an Excused, then student $\rightarrow$ Attendance and compare the percentage. &
+\texttt{test\us lecturer\us portal.py} (\texttt{MarkAttendanceTests}); \texttt{test\us core.py} (\texttt{AttendanceTests}) \\
+UC04 &
+SRS: the administrator searches a student and adds the incident. FR16 only requires the administrator to export the history. &
+A lecturer logs the entry at \texttt{\slash{}lecturer\slash{}conduct\slash{}} (points, description, action). The administrator lists and exports. There is no admin add-incident form. &
+Lecturer $\rightarrow$ Conduct \texttt{\slash{}lecturer\slash{}conduct\slash{}}. Log points for \texttt{42104938}. Admin $\rightarrow$ Conduct can filter and export that row, and has no add form. Student $\rightarrow$ My Conduct shows the new row. &
+\texttt{test\us core.py} (\texttt{RoleViewTests}, \texttt{ConductTests}); \texttt{test\us conduct\us history.py} (\texttt{ConductListTests}) \\
+Distinction &
+SDD 6.1: a Distinction badge is 75\% or above (supplementary 40--49\%, fail below 40\%). The SRS does not set these percentages. &
+Transcript standing is Distinction \slash{} Cum Laude from 75\% (\texttt{overall\us standing} on \texttt{\slash{}student\slash{}transcript\slash{}}). The academic report badge starts at 80\% (\texttt{REPORT\us DISTINCTION\us MIN} on \texttt{\slash{}student\slash{}report\slash{}}). Mark outcome uses 75\% for Distinction, 50\% to pass, and 40--49\% for a supplementary. &
+Student $\rightarrow$ Transcript and read the standing. Student $\rightarrow$ Academic Report and compare the Distinction badge with the outcome column on a mark between 75 and 79. &
+\texttt{test\us student\us portal.py} (\texttt{OverallStandingTests}); \texttt{test\us core.py} (\texttt{AchievementLevelTests}, \texttt{RealTemplateTests}) \\
+User IDs &
+The SRS does not require 8-digit IDs. SDD 5.3 sets student number and employee id to \texttt{VARCHAR(8)}, with no starting-digit rule. &
+IDs must be 8 digits. Students start with 4 or 5. Lecturers and admins start with 2 or 3. A role that does not match the ID is rejected. &
+Admin $\rightarrow$ Create User. \texttt{42104938} as a student is accepted. The same ID as admin is rejected. \texttt{20010001} as a student is rejected. A 9-digit ID is rejected. &
+\texttt{test\us core.py} (\texttt{UserIdSchemeTests}); \texttt{test\us admin\us portal.py} (\texttt{IdValidationRuleTests}, \texttt{CreateUserViewTests}) \\
+Password change &
+Not a numbered SRS or SDD requirement. &
+If the password is still \texttt{Password123!}, middleware sends the signed-in user to \texttt{\slash{}password\slash{}change\slash{}} before any other page. &
+Sign in as any demo account before changing the password. The next page is \texttt{\slash{}password\slash{}change\slash{}}. After a new password, Dashboard (or the role home) opens. &
+\texttt{test\us password\us change.py} (\texttt{MiddlewareRedirectTests}, \texttt{ForcePasswordChangeViewTests}, \texttt{AdminCreatedAccountFlowTests}) \\
+Password reset &
+Not a numbered requirement. The SDD login wireframe shows a password-reset link. The SRS rejects e-mail OTP, not reset. &
+Forgot password is on the login page (\texttt{\slash{}password\slash{}forgot\slash{}}). Reset links are printed to the console (\texttt{EMAIL\us BACKEND} is the console backend). &
+On \texttt{\slash{}login\slash{}}, open Forgot password?. Enter \texttt{42104938}. Copy the link from the runserver console, set a new password at \texttt{\slash{}password\slash{}reset\slash{}\ldots}, and sign in with it. &
+\texttt{test\us password\us reset.py} (\texttt{ForgotPasswordTests}, \texttt{ResetPasswordConfirmTests}) \\
+FR08 actor &
+SRS: administrators delete domain records. &
+A lecturer can also delete an assessment on their own course after confirmation. That delete removes the marks for that assessment and writes an audit row. &
+Lecturer $\rightarrow$ Mark Entry on \texttt{DEMO111}, delete one assessment, and confirm. Its marks disappear. Admin $\rightarrow$ Audit log shows the delete. A lecturer cannot delete another lecturer's assessment. &
+\texttt{test\us delete\us records.py} (\texttt{DeleteAssessmentTests}, \texttt{DeleteAssessmentAccessTests}) \\
+Enrolment &
+The SRS has no numbered ``student enrols'' requirement. SDD 2.1 says a student enrols in modules. &
+A student enrols and drops on \texttt{\slash{}student\slash{}modules\slash{}}. An admin can allocate a lecturer and enrol a student at \texttt{\slash{}admin-panel\slash{}courses\slash{}allocate\slash{}}. &
+Student $\rightarrow$ Module Registration \texttt{\slash{}student\slash{}modules\slash{}}. Enrol in an open course, then drop it. Admin $\rightarrow$ Allocate Course and enrol \texttt{42104938} on a course. &
+\texttt{test\us student\us portal.py} (\texttt{ModuleRegistrationTests}); \texttt{test\us core.py} (\texttt{RoleViewTests})
+\end{longtblr}
+
+\clearpage
+\section*{C. Still to implement}
+The SDD section 7 matrix has no FR03 row (it jumps from FR02 to FR04). Section 4.2 only attaches FR03 to the User class. SRS FR03 is the 30-minute auto-logout, so the missing matrix row is that requirement.
+
+\begin{longtblr}{
+  colspec = {Q[3.0cm,l,t] X[56,l,t] X[44,l,t]},
+}
+\textbf{ID} & \textbf{What is missing} & \textbf{How you would test it once it exists} \\
+FR03 &
+Log the user out after 30 minutes of inactivity. \texttt{settings.py} does not set a session age. Django's default session lasts two weeks from login, and it is not an idle timer. &
+Sign in, leave the browser idle for 30 minutes, then click any link: expect \texttt{\slash{}login\slash{}}. A click at 29 minutes stays signed in. Signing in again starts a new 30 minutes. \\
+UC02 &
+After invalid credentials, the user may retry up to 3 times. The failure text is ``Incorrect username or password''. A deactivated account shows ``Your account has been deactivated. Contact your administrator.'' There is no failed-attempt counter. A bad password uses Django's default invalid-login text. A deactivated account uses ``This account is inactive.'' An archived account already has its own sentence. &
+Enter a wrong password for \texttt{42104938} three times and expect that exact sentence. The fourth try, even with the right password, stays blocked. Deactivate the account as admin and expect the deactivated sentence, separate from the archived sentence. \\
+FR09 &
+SRS: all users can search. Students cannot open system search (admins and lecturers only). Their marks, attendance, report, and conduct pages are not the filtered search. &
+As the student, confirm the sidebar has no Search, and that \texttt{\slash{}admin-panel\slash{}search\slash{}} and \texttt{\slash{}lecturer\slash{}search\slash{}} return 403. Once built, a student search returns only that student's own records. \\
+FR12 &
+SRS: the summary report is for a specified date range. The report pages have no from\slash{}to dates. Conduct history and the audit log do have date filters. &
+On \texttt{\slash{}admin-panel\slash{}reports\slash{}}, set a from date and a to date. Marks and attendance outside that range drop out of the averages. Clearing the dates returns the full report. \\
+FR11 &
+SRS decision and SDD 7: automated archiving after 3--5 years. Archive today is the manual flag in section B. There is no scheduled job and no partitioning. &
+Age a test row past the retention window, run the job, and confirm \texttt{is\us archived} flips without an admin click. A newer row stays active. Restore still works from \texttt{\slash{}admin-panel\slash{}archive\slash{}}. \\
+FR05 \slash{} FR07 &
+Edits to attendance and conduct are audited and timestamped. Mark edits already are (section A). Saving the register writes no audit row. Attendance has no saved-at field, only the class date. Logging conduct writes no audit row. \texttt{incident\us date} is the day the row was created. There is no conduct-edit screen. &
+Save the \texttt{DEMO111} register, then change one status and save again. Audit log shows old and new status plus a saved-at time that is separate from the class date. Edit a conduct row and confirm the audit row stores the previous points. \\
+NFR01 &
+Search results within 3 seconds for up to 500 records under normal operating conditions. \texttt{seed\us bulk} can create 500 students, and \texttt{test\us seed\us bulk.py} (\texttt{SeedBulkCommandTests}) asserts that one admin search of that set stays under 3 seconds. That check is a single test-client request, not a measurement on the running app under normal operating conditions. &
+Run \texttt{python manage.py seed\us bulk}. As admin, open \texttt{\slash{}admin-panel\slash{}search\slash{}} and search that set. Results appear within 3 seconds on the running server. Repeat a few times and record the times. \\
+NFR03 &
+A new user completes registration and a basic search within 10 minutes of first use. No timed usability test is recorded. A new student also cannot run the system search (see FR09). &
+Time a person who has not used EduTrack: admin creates their account, they change the default password, and they complete one search. The clock stops at 10 minutes. Write the time down in the project notes. \\
+NFR04 &
+99\% uptime during business hours, with no unplanned downtime over 30 minutes per week. Nothing in the code measures or enforces uptime. &
+Watch the running site through business hours for a week. Availability stays at or above 99\%, and any unplanned outage stays under 30 minutes. This is an operations check, not a screen in the app. \\
+NFR05 &
+At least 500 records and 20 concurrent users without going past the NFR01 response time. The 500-record seed exists (\texttt{test\us seed\us bulk.py}, \texttt{SeedBulkCommandTests}). There is no 20-user concurrency test. &
+After \texttt{seed\us bulk}, have 20 people (or 20 parallel clients) open Search at the same time. Each search stays under 3 seconds, and no one is signed out or shown an error page. \\
+CSV import &
+Not required by the SRS or the SDD. SRS FR13 and SDD \texttt{exportCSV()} are export only. There is no CSV import screen. The source that asks for import is the CMPG 224 IMS Project Brief, 2025, which the SRS lists in section 1.4. That brief file is not in this project folder, so its sentence is not quoted here. &
+An admin opens an import page, uploads a student CSV, and sees the new accounts. A bad ID is reported on that row and is not saved. Uploading the same file again does not create a second account.
+\end{longtblr}
+
+\end{document}

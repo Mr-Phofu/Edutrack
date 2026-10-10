@@ -50,6 +50,8 @@ def describe_mark_change(old_value, new_value):
 
 @receiver(user_logged_in)
 def _log_login(sender, request, user, **kwargs):
+    if getattr(user, "failed_login_attempts", 0):
+        User.objects.filter(pk=user.pk).update(failed_login_attempts=0)
     log_action(request, AuditLog.ACTION_LOGIN, target=user, actor=user, details="Signed in.")
 
 

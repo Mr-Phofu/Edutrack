@@ -237,12 +237,18 @@ def conduct_log_view(request):
     if request.method == "POST" and form.is_valid():
         student = form.cleaned_data["student"]
         with transaction.atomic():
-            DisciplinaryHistory.objects.create(
+            entry = DisciplinaryHistory.objects.create(
                 student=student,
                 description=form.cleaned_data["description"],
                 action_taken=form.cleaned_data["action_taken"],
                 points=form.cleaned_data["points"],
                 logged_by=lecturer,
+            )
+            log_action(
+                request,
+                AuditLog.ACTION_CONDUCT_LOG,
+                target=entry,
+                details=f"Logged {entry.points:+d} points for {student.student_number}.",
             )
         conduct = conduct_summary_for_student(student)
         messages.success(
@@ -378,6 +384,12 @@ def mark_attendance(request, course_id):
                         class_date=class_date,
                         defaults={"status": status},
                     )
+                log_action(
+                    request,
+                    AuditLog.ACTION_ATTENDANCE_SAVE,
+                    target=course,
+                    details=f"Saved attendance for {course.course_code} on {class_date:%Y-%m-%d}.",
+                )
             messages.success(request, f"Attendance saved for {course.course_code} on {class_date:%d %b %Y}.")
             query = urlencode({"date": class_date.isoformat()})
             return redirect(f"{reverse('lecturer_mark_attendance', args=[course.course_code])}?{query}")

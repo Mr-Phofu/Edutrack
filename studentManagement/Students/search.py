@@ -191,6 +191,46 @@ def search_courses(filters, user):
     return qs.order_by("course_code")
 
 
+def search_student_directory(filters):
+    """
+    Other students a signed-in student may look up.
+    Name or User ID, course, and enrolment status. Archived accounts stay hidden.
+    """
+    qs = Student.objects.filter(user__is_archived=False).select_related("user")
+    text = (filters.get("q") or "").strip()
+    course = filters.get("course")
+    status = filters.get("enrollment_status") or ""
+
+    if text:
+        qs = qs.filter(
+            Q(student_number__icontains=text)
+            | Q(user__first_name__icontains=text)
+            | Q(user__last_name__icontains=text)
+            | Q(user__username__icontains=text)
+        )
+    if course is not None:
+        qs = qs.filter(enrollment__course=course)
+    if status:
+        qs = qs.filter(enrollment_status=status)
+    return qs.order_by("student_number").distinct()
+
+
+def directory_rows(students):
+    """Rows for the student directory. No marks and no admin links."""
+    rows = []
+    for student in students:
+        enrolments = list(student.enrollment.select_related("course").order_by("course__course_code"))
+        rows.append(
+            {
+                "id": student.student_number,
+                "name": student.user.get_full_name() or student.user.username,
+                "status": student.get_enrollment_status_display(),
+                "courses": ", ".join(row.course.course_code for row in enrolments) or "Not enrolled",
+            }
+        )
+    return rows
+
+
 def student_result_rows(students, course=None):
     """Display rows for one page of students (attendance and mark for the selected course, or overall)."""
     rows = []

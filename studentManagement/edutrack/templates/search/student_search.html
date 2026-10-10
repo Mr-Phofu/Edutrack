@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Search{% endblock %}
+{% block page_title %}Search{% endblock %}
+
+{% block content %}
+<div class="section-gap">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Search my records</h2>
+      <p class="card-subtitle small mb-0">Courses, marks and attendance for your own account</p>
+    </div>
+    <div class="card-body d-grid gap-3">
+      <form method="get" action="" class="row g-2 align-items-end" id="student-search-form">
+        <div class="col-12 col-md-8">
+          <label class="form-label" for="student-search-q">Search</label>
+          <input class="form-control" id="student-search-q" type="search" name="q" value="{{ query }}" placeholder="Course, mark or attendance">
+        </div>
+        <div class="col-12 col-md-4 d-flex gap-2">
+          <button class="btn btn-primary" type="submit">Search</button>
+          <a class="btn btn-outline-secondary" href="{% url 'student_search' %}">Reset</a>
+        </div>
+      </form>
+
+      {% if searched and not courses and not marks and not attendance %}
+      <p class="mb-0">No records yet.</p>
+      {% endif %}
+
+      {% if courses %}
+      <div>
+        <h3 class="h6">Courses</h3>
+        <ul class="mb-0">
+          {% for row in courses %}
+          <li>{{ row.course.course_code }} — {{ row.course.course_name|default:"Untitled course" }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      {% if marks %}
+      <div>
+        <h3 class="h6">Marks</h3>
+        <ul class="mb-0">
+          {% for row in marks %}
+          <li>{{ row.assessment.course.course_code }} {{ row.assessment.name }}: {{ row.score }}%</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      {% if attendance %}
+      <div>
+        <h3 class="h6">Attendance</h3>
+        <ul class="mb-0">
+          {% for row in attendance %}
+          <li>{{ row.class_date|date:"j M Y" }} {{ row.course.course_code }} — {{ row.get_status_display }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

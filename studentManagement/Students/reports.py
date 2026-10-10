@@ -22,25 +22,31 @@ def _mean(values):
     return (total / Decimal(len(values))).quantize(Decimal("0.01"))
 
 
-def course_report_row(course):
+def course_report_row(course, date_from=None, date_to=None):
     """
     One course: average final mark, pass rate, distinction count, attendance
     average, SA level counts, and at-risk students (<50% mark or <75% attendance).
     """
     enrollments = course.courses_registerd.select_related("student", "student__user")
+    # Enrolment count uses enrollment_date. Marks and attendance use their own dates,
+    # so a student enrolled earlier can still appear for a mark inside the range.
+    enrolment_rows = enrollments
+    if date_from:
+        enrolment_rows = enrolment_rows.filter(enrollment_date__gte=date_from)
+    if date_to:
+        enrolment_rows = enrolment_rows.filter(enrollment_date__lte=date_to)
+    enrolled = enrolment_rows.count()
     marks = []
     attendance_values = []
     passed = 0
     distinctions = 0
     levels = {level: 0 for _, level in ACHIEVEMENT_LEVEL_BANDS}
     at_risk = []
-    enrolled = 0
 
     for enrollment in enrollments:
-        enrolled += 1
         student = enrollment.student
-        summary = course_mark_summary(student, course)
-        attend = attendance_for_student(student, course=course)
+        summary = course_mark_summary(student, course, date_from=date_from, date_to=date_to)
+        attend = attendance_for_student(student, course=course, date_from=date_from, date_to=date_to)
         final_mark = summary["final_mark"]
         if final_mark is not None:
             marks.append(final_mark)
@@ -94,14 +100,14 @@ def course_report_row(course):
     }
 
 
-def institutional_report(department="", course=None):
+def institutional_report(department="", course=None, date_from=None, date_to=None):
     courses = Course.objects.filter(is_archived=False).select_related("lecture", "lecture__user").order_by("course_code")
     if department:
         courses = courses.filter(lecture__department=department)
     if course is not None:
         courses = courses.filter(pk=course.pk)
 
-    rows = [course_report_row(item) for item in courses]
+    rows = [course_report_row(item, date_from=date_from, date_to=date_to) for item in courses]
     all_at_risk = []
     level_totals = {level: 0 for _, level in ACHIEVEMENT_LEVEL_BANDS}
     for row in rows:

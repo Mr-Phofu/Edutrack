@@ -97,6 +97,23 @@ class ReportCalculationTests(ReportBase):
         self.assertEqual(codes, ["CMPG111"])
         self.assertNotIn(other.course_code, codes)
 
+    def test_from_and_to_dates_limit_who_is_counted(self):
+        self.sign_in(ADMIN_ID)
+        open_page = self.client.get(reverse("admin_reports"))
+        self.assertContains(open_page, 'name="date_from"')
+        self.assertContains(open_page, 'name="date_to"')
+        self.assertContains(open_page, ">From<")
+        self.assertContains(open_page, ">To<")
+        self.assertGreater(open_page.context["report"]["enrolled_total"], 0)
+
+        limited = self.client.get(
+            reverse("admin_reports"),
+            {"date_from": "2000-01-01", "date_to": "2000-12-31"},
+        )
+        self.assertEqual(limited.context["report"]["enrolled_total"], 0)
+        self.assertEqual(limited.context["date_from"].isoformat(), "2000-01-01")
+        self.assertEqual(limited.context["date_to"].isoformat(), "2000-12-31")
+
     def test_empty_state(self):
         Course.objects.all().delete()
         self.sign_in(ADMIN_ID)

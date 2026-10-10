@@ -40,6 +40,7 @@ urlpatterns = [
     path("student/transcript/", student_views.academic_transcript, name="student_transcript"),
     path("student/modules/", student_views.module_registration, name="student_module_registration"),
     path("student/profile/", student_views.student_profile, name="student_profile"),
+    path("student/search/", search_views.student_search, name="student_search"),
     path("student/conduct/", conduct_views.student_conduct_record, name="student_conduct_record"),
     # Lecturer pages
     path("lecturer/roster/", lecturer_views.roster_view, name="lecturer_roster"),
@@ -73,6 +74,7 @@ urlpatterns = [
     path("admin-panel/", admin_views.admin_dashboard, name="admin_dashboard"),
     path("admin-panel/users/", user_admin_views.admin_user_list, name="admin_user_list"),
     path("admin-panel/users/create/", admin_views.create_user, name="admin_create_user"),
+    path("admin-panel/users/generate-id/", admin_views.generate_user_id, name="admin_generate_user_id"),
     path("admin-panel/users/<str:user_id>/edit/", user_admin_views.admin_edit_user, name="admin_edit_user"),
     path("admin-panel/users/<str:user_id>/active/", user_admin_views.admin_toggle_active, name="admin_toggle_active"),
     path("admin-panel/users/<str:user_id>/delete/", user_admin_views.admin_delete_user, name="admin_delete_user"),

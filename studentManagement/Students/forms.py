@@ -1,7 +1,9 @@
 from django import forms
+from django.contrib.auth import authenticate
 from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.db.models import F
 from django.utils import timezone
 from phonenumber_field.formfields import PhoneNumberField as PhoneNumberFormField
 
@@ -13,8 +15,6 @@ from .utils import (
     DEFAULT_PASSWORD,
     generate_user_id_for_role,
     id_rule_text_for_role,
-    is_valid_staff_id,
-    is_valid_student_number,
     is_valid_user_id_for_role,
 )
 
@@ -28,7 +28,17 @@ class BootstrapFormMixin:
             field.widget.attrs.setdefault("class", css_class)
 
 
+# Same sentence for an unknown User ID and a wrong password. UC02 lock uses the other sentence.
+INCORRECT_CREDENTIALS_MESSAGE = "password or user id is incorrect"
+DEACTIVATED_ACCOUNT_MESSAGE = "Your account has been deactivated. Contact your administrator."
+MAX_FAILED_LOGINS = 3
+
+
 class LoginForm(BootstrapFormMixin, AuthenticationForm):
+    error_messages = {
+        "invalid_login": INCORRECT_CREDENTIALS_MESSAGE,
+        "inactive": DEACTIVATED_ACCOUNT_MESSAGE,
+    }
     username = forms.CharField(label="User ID", widget=forms.TextInput(attrs={"autocomplete": "username"}))
     password = forms.CharField(
         label="Password",
@@ -37,19 +47,43 @@ class LoginForm(BootstrapFormMixin, AuthenticationForm):
     )
 
     def clean_username(self):
-        user_id = (self.cleaned_data.get("username") or "").strip()
-        # Reject IDs that fit neither the student shape nor the staff shape
-        if not (is_valid_student_number(user_id) or is_valid_staff_id(user_id)):
-            raise ValidationError(
-                "Student IDs start with S and 7 digits. "
-                "Admin IDs start with A. Lecture IDs start with L."
-            )
-        return user_id
+        return (self.cleaned_data.get("username") or "").strip()
 
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
         if getattr(user, "is_archived", False):
             raise ValidationError("This account has been archived and cannot sign in.", code="archived")
+
+    def get_invalid_login_error(self):
+        # Same sentence for a bad user id and a bad password.
+        return ValidationError("password or user id is incorrect", code="invalid_login")
+
+    def clean(self):
+        username = self.cleaned_data.get("username")
+        password = self.cleaned_data.get("password")
+        if not username or not password:
+            return self.cleaned_data
+
+        account = User.objects.filter(username=username).first()
+        # Locked or switched off: do not say whether the password was right.
+        if account is not None and not account.is_active:
+            raise ValidationError(self.error_messages["inactive"], code="inactive")
+
+        self.user_cache = authenticate(self.request, username=username, password=password)
+        if self.user_cache is None:
+            if account is not None and not account.is_archived:
+                self._register_failed_attempt(account)
+            raise ValidationError(self.error_messages["invalid_login"], code="invalid_login")
+
+        self.confirm_login_allowed(self.user_cache)
+        return self.cleaned_data
+
+    def _register_failed_attempt(self, account):
+        User.objects.filter(pk=account.pk).update(failed_login_attempts=F("failed_login_attempts") + 1)
+        account.refresh_from_db(fields=["failed_login_attempts"])
+        if account.failed_login_attempts >= MAX_FAILED_LOGINS:
+            User.objects.filter(pk=account.pk).update(is_active=False)
+            raise ValidationError(self.error_messages["inactive"], code="inactive")
 
 
 class CreateUserForm(BootstrapFormMixin, forms.Form):
@@ -110,8 +144,13 @@ class CreateUserForm(BootstrapFormMixin, forms.Form):
             # The ID must fit the role (S student, A admin, L lecture)
             if not is_valid_user_id_for_role(user_id, role):
                 self.add_error("user_id", id_rule_text_for_role(role))
-            elif User.objects.filter(username=user_id).exists():
-                self.add_error("user_id", "That User ID is already in use.")
+            elif (
+                User.objects.filter(username=user_id).exists()
+                or Student.objects.filter(student_number=user_id).exists()
+                or Admin.objects.filter(employee_id=user_id).exists()
+                or Lecture.objects.filter(employee_id=user_id).exists()
+            ):
+                self.add_error("user_id", "User ID is already in use.")
 
         if role == User.ROLE_STUDENT:
             dob = cleaned.get("date_of_birth")
@@ -313,6 +352,32 @@ class SearchForm(BootstrapFormMixin, forms.Form):
         if mark_min is not None and mark_max is not None and mark_min > mark_max:
             self.add_error("mark_max", "The mark upper bound cannot be below the lower bound.")
         return cleaned
+
+
+class StudentSearchForm(BootstrapFormMixin, forms.Form):
+    """Student directory. Three filters, no admin tools."""
+
+    q = forms.CharField(label="Search text", required=False, max_length=100)
+    course = forms.ModelChoiceField(
+        label="Course",
+        queryset=Course.objects.none(),
+        required=False,
+        to_field_name="course_code",
+        empty_label="Any",
+    )
+    enrollment_status = forms.ChoiceField(
+        label="Enrolment status",
+        required=False,
+        choices=[("", "Any")] + list(Student.STATUS_CHOICES),
+    )
+
+    def __init__(self, *args, courses=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["course"].queryset = courses if courses is not None else Course.objects.none()
+        self.fields["q"].widget.attrs.setdefault("placeholder", "Name or User ID")
+
+    def clean_q(self):
+        return (self.cleaned_data.get("q") or "").strip()
 
 
 class AuditLogFilterForm(BootstrapFormMixin, forms.Form):

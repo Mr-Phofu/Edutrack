@@ -245,7 +245,7 @@ def weighted_average(mark_and_weight_pairs):
     return (total_points / total_weight).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
 
 
-def course_mark_summary(student, course, published_only=True):
+def course_mark_summary(student, course, published_only=True, date_from=None, date_to=None):
     """
     Collect one student's assessment marks for one course and work out
     the weighted final mark, level and outcome.
@@ -257,6 +257,10 @@ def course_mark_summary(student, course, published_only=True):
     if published_only:
         marks_qs = marks_qs.filter(assessment__published=True)
         assessments_qs = assessments_qs.filter(published=True)
+    if date_from:
+        marks_qs = marks_qs.filter(date_recorded__gte=date_from)
+    if date_to:
+        marks_qs = marks_qs.filter(date_recorded__lte=date_to)
 
     saved_marks = {row.assessment_id: row.score for row in marks_qs}
 
@@ -343,11 +347,15 @@ def attendance_summary(records):
     }
 
 
-def attendance_for_student(student, course=None):
+def attendance_for_student(student, course=None, date_from=None, date_to=None):
     """Attendance summary for a student, for one course or across all courses."""
     records = student.attendance.all()
     if course is not None:
         records = records.filter(course=course)
+    if date_from:
+        records = records.filter(class_date__gte=date_from)
+    if date_to:
+        records = records.filter(class_date__lte=date_to)
     return attendance_summary(records)
 
 

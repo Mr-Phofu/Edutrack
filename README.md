@@ -64,6 +64,16 @@ python manage.py seed_bulk
 
 That creates students `S8000000`–`S8000499`, lecturers `L8000000`–`L8000009`, and courses `BLK101`–`BLK120`. Password is `BulkSeed#2026` (not the default, so those accounts skip the forced-change page). `--clear` removes only those generated rows.
 
+## Automatic archive
+
+Users and courses that are 5 years old are archived. Records that have already been archived for 5 years are deleted. The last active admin is left alone. Newer rows, including `seed_demo`, are not touched.
+
+```bash
+python manage.py archive_expired
+```
+
+Opening `/admin-panel/archive/` runs the same job.
+
 ## Docs for the team
 
 | File | What it is |

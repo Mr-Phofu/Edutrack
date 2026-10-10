@@ -43,17 +43,18 @@
                 {% else %}<span class="badge badge-muted ms-1">{{ row.seats_left }} left</span>{% endif %}
               </td>
               <td class="text-end">
+                {% if row.is_enrolled %}
+                <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#drop-{{ row.course.course_code }}">
+                  <i class="bi bi-dash-circle me-1"></i>Drop
+                </button>
+                {% else %}
                 <form method="post" action="{% url 'student_module_registration' %}" class="m-0 d-inline">
                   {% csrf_token %}
                   <input type="hidden" name="course_code" value="{{ row.course.course_code }}">
-                  {% if row.is_enrolled %}
-                  <input type="hidden" name="action" value="drop">
-                  <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Drop this course?');"><i class="bi bi-dash-circle me-1"></i>Drop</button>
-                  {% else %}
                   <input type="hidden" name="action" value="enroll">
                   <button type="submit" class="btn btn-primary btn-sm"{% if row.is_full %} disabled{% endif %}><i class="bi bi-plus-circle me-1"></i>Enroll</button>
-                  {% endif %}
                 </form>
+                {% endif %}
               </td>
             </tr>
             {% endfor %}
@@ -64,4 +65,33 @@
     </div>
   </section>
 </div>
+{% endblock %}
+
+{% block modals %}
+{% for row in rows %}
+{% if row.is_enrolled %}
+<div class="modal fade" id="drop-{{ row.course.course_code }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" action="{% url 'student_module_registration' %}">
+        {% csrf_token %}
+        <input type="hidden" name="course_code" value="{{ row.course.course_code }}">
+        <input type="hidden" name="action" value="drop">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5">Drop course</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0">Are you sure you want to drop this course</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger">Drop course</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endfor %}
 {% endblock %}

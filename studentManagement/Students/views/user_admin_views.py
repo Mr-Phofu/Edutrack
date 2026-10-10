@@ -297,7 +297,11 @@ def admin_toggle_active(request, user_id):
         messages.info(request, f"Account {target.username} is already {'active' if wants_active else 'deactivated'}.")
     else:
         target.is_active = wants_active
-        target.save(update_fields=["is_active"])
+        update_fields = ["is_active"]
+        if wants_active:
+            target.failed_login_attempts = 0
+            update_fields.append("failed_login_attempts")
+        target.save(update_fields=update_fields)
         log_action(
             request,
             AuditLog.ACTION_USER_ACTIVATE if wants_active else AuditLog.ACTION_USER_DEACTIVATE,

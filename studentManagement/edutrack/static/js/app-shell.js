@@ -35,4 +35,14 @@ document.addEventListener("DOMContentLoaded", function () {
     var modal = document.getElementById(marker.dataset.autoOpenModal);
     if (modal) bootstrap.Modal.getOrCreateInstance(modal).show();
   });
+
+  document.querySelectorAll("form").forEach(function (form) {
+    var button = form.querySelector("[data-please-wait]");
+    if (!button) return;
+    form.addEventListener("submit", function () {
+      if (typeof form.checkValidity === "function" && !form.checkValidity()) return;
+      button.disabled = true;
+      button.textContent = "Please wait";
+    });
+  });
 });
