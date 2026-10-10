@@ -28,20 +28,22 @@ def course_report_row(course, date_from=None, date_to=None):
     average, SA level counts, and at-risk students (<50% mark or <75% attendance).
     """
     enrollments = course.courses_registerd.select_related("student", "student__user")
+    # Enrolment count uses enrollment_date. Marks and attendance use their own dates,
+    # so a student enrolled earlier can still appear for a mark inside the range.
+    enrolment_rows = enrollments
     if date_from:
-        enrollments = enrollments.filter(enrollment_date__gte=date_from)
+        enrolment_rows = enrolment_rows.filter(enrollment_date__gte=date_from)
     if date_to:
-        enrollments = enrollments.filter(enrollment_date__lte=date_to)
+        enrolment_rows = enrolment_rows.filter(enrollment_date__lte=date_to)
+    enrolled = enrolment_rows.count()
     marks = []
     attendance_values = []
     passed = 0
     distinctions = 0
     levels = {level: 0 for _, level in ACHIEVEMENT_LEVEL_BANDS}
     at_risk = []
-    enrolled = 0
 
     for enrollment in enrollments:
-        enrolled += 1
         student = enrollment.student
         summary = course_mark_summary(student, course, date_from=date_from, date_to=date_to)
         attend = attendance_for_student(student, course=course, date_from=date_from, date_to=date_to)

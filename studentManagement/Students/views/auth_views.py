@@ -31,6 +31,10 @@ def login_view(request):
     form = LoginForm(request, data=request.POST or None)
     if request.method == "POST" and form.is_valid():
         login(request, form.get_user())
+        messages.success(
+            request,
+            "You are signed in. Do not leave this account open on a shared computer.",
+        )
 
         # Go back to the page they were trying to reach, but only if it is on this site
         next_url = request.POST.get("next") or request.GET.get("next") or ""

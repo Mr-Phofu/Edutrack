@@ -1,64 +1,62 @@
 {% extends "base.html" %}
 
-{% block title %}Search students{% endblock %}
-{% block page_title %}Search students{% endblock %}
+{% block title %}Search{% endblock %}
+{% block page_title %}Search{% endblock %}
 
 {% block content %}
 <div class="section-gap">
   <section class="card">
     <div class="card-header">
-      <h2 class="card-title">Search students</h2>
-      <p class="card-subtitle small mb-0">Look up another student by name, User ID, course or enrolment status</p>
+      <h2 class="card-title">Search my records</h2>
+      <p class="card-subtitle small mb-0">Courses, marks and attendance for your own account</p>
     </div>
     <div class="card-body d-grid gap-3">
-      <form method="get" action="" class="row g-2 align-items-end" id="filter-form">
-        <div class="col-12 col-md-4">
-          <label class="form-label" for="id_q">Search text</label>
-          {{ form.q }}
+      <form method="get" action="" class="row g-2 align-items-end" id="student-search-form">
+        <div class="col-12 col-md-8">
+          <label class="form-label" for="student-search-q">Search</label>
+          <input class="form-control" id="student-search-q" type="search" name="q" value="{{ query }}" placeholder="Course, mark or attendance">
         </div>
-        <div class="col-12 col-md-3">
-          <label class="form-label" for="id_course">Course</label>
-          {{ form.course }}
-        </div>
-        <div class="col-12 col-md-3">
-          <label class="form-label" for="id_enrollment_status">Enrolment status</label>
-          {{ form.enrollment_status }}
-        </div>
-        <div class="col-12 col-md-2 d-flex gap-2">
-          <button class="btn btn-primary" type="submit">Apply filters</button>
+        <div class="col-12 col-md-4 d-flex gap-2">
+          <button class="btn btn-primary" type="submit">Search</button>
           <a class="btn btn-outline-secondary" href="{% url 'student_search' %}">Reset</a>
         </div>
       </form>
-      {% if form.errors %}
-      <div class="alert alert-warning mb-0">Check the filters and try again.</div>
+
+      {% if searched and not courses and not marks and not attendance %}
+      <p class="mb-0">No records yet.</p>
       {% endif %}
 
-      {% if not rows %}
-      <div class="alert alert-info mb-0">No students found.</div>
-      {% else %}
-      <div class="table-responsive">
-        <table class="table align-middle" id="student-search-results">
-          <thead>
-            <tr>
-              <th>User ID</th>
-              <th>Name</th>
-              <th>Enrolment status</th>
-              <th>Courses</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for row in rows %}
-            <tr>
-              <td class="font-monospace">{{ row.id }}</td>
-              <td>{{ row.name }}</td>
-              <td>{{ row.status }}</td>
-              <td class="small">{{ row.courses }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+      {% if courses %}
+      <div>
+        <h3 class="h6">Courses</h3>
+        <ul class="mb-0">
+          {% for row in courses %}
+          <li>{{ row.course.course_code }} — {{ row.course.course_name|default:"Untitled course" }}</li>
+          {% endfor %}
+        </ul>
       </div>
-      {% if page_obj %}{% include "components/_pagination.html" %}{% endif %}
+      {% endif %}
+
+      {% if marks %}
+      <div>
+        <h3 class="h6">Marks</h3>
+        <ul class="mb-0">
+          {% for row in marks %}
+          <li>{{ row.assessment.course.course_code }} {{ row.assessment.name }}: {{ row.score }}%</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      {% if attendance %}
+      <div>
+        <h3 class="h6">Attendance</h3>
+        <ul class="mb-0">
+          {% for row in attendance %}
+          <li>{{ row.class_date|date:"j M Y" }} {{ row.course.course_code }} — {{ row.get_status_display }}</li>
+          {% endfor %}
+        </ul>
+      </div>
       {% endif %}
     </div>
   </section>

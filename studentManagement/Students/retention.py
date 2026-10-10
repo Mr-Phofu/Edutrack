@@ -1,19 +1,16 @@
 """
-Archive records older than 5 years, then delete them.
+Archive users and courses that are 5 years old, then delete ones
+that have already been archived for 5 years.
 
-Users and courses are flagged (is_archived, archived_at) and then removed
-when that archive point is already more than 5 years ago. Attendance, marks,
-conduct and enrolments have no archive flag, so those rows are deleted
-once their own date is more than 5 years ago.
-
-The last active admin is left alone so the school still has a sign-in.
+A row that is only just archived stays in the database. It is deleted
+on a later run, once archived_at is 5 years old. Younger rows are left
+alone, and the last active admin is never archived or deleted.
 """
 
 from django.db import transaction
-from django.db.models import Q
 from django.utils import timezone
 
-from .models import AssessmentMark, Attendance, Course, DisciplinaryHistory, Enrollment, User
+from .models import Course, User
 
 RETENTION_YEARS = 5
 
@@ -27,78 +24,67 @@ def _years_ago(moment, years):
 
 
 def retention_cutoff():
-    """Datetime and date that a record must be older than."""
     now = timezone.now()
-    today = timezone.localdate()
-    return _years_ago(now, RETENTION_YEARS), _years_ago(today, RETENTION_YEARS)
+    return _years_ago(now, RETENTION_YEARS)
 
 
-def _protected_admin_ids():
-    # Archiving the only working admin would lock the school out
-    active = User.objects.filter(role=User.ROLE_ADMIN, is_active=True, is_archived=False)
-    if active.count() <= 1:
-        return list(active.values_list("pk", flat=True))
-    return []
+def _is_last_working_admin(user):
+    # The last admin who can still sign in (active and not archived).
+    if user.role != User.ROLE_ADMIN or not user.is_active or user.is_archived:
+        return False
+    others = User.objects.filter(role=User.ROLE_ADMIN, is_active=True, is_archived=False).exclude(pk=user.pk)
+    return not others.exists()
 
 
-def _archive_users(cutoff_dt, protected_ids):
-    queryset = User.objects.filter(date_joined__lt=cutoff_dt, is_archived=False).exclude(pk__in=protected_ids)
-    archived = 0
-    for user in queryset.iterator():
-        User.objects.filter(pk=user.pk).update(is_archived=True, archived_at=user.date_joined)
-        archived += 1
-    return archived
-
-
-def _archive_courses(cutoff_dt):
-    queryset = Course.objects.filter(created_at__lt=cutoff_dt, is_archived=False)
-    archived = 0
-    for course in queryset.iterator():
-        Course.objects.filter(pk=course.pk).update(is_archived=True, archived_at=course.created_at)
-        archived += 1
-    return archived
+def _is_last_active_admin(user):
+    # Do not delete the only admin account that is still marked active.
+    if user.role != User.ROLE_ADMIN or not user.is_active:
+        return False
+    others = User.objects.filter(role=User.ROLE_ADMIN, is_active=True).exclude(pk=user.pk)
+    return not others.exists()
 
 
 @transaction.atomic
 def archive_expired():
     """
-    Archive aged users and courses, then delete anything past the 5-year point.
+    Archive aged users and courses, then delete records archived for 5 years.
     Returns counts so a test can see both steps.
     """
-    cutoff_dt, cutoff_date = retention_cutoff()
-    protected_ids = _protected_admin_ids()
+    cutoff = retention_cutoff()
+    now = timezone.now()
 
-    users_archived = _archive_users(cutoff_dt, protected_ids)
-    courses_archived = _archive_courses(cutoff_dt)
+    users_archived = 0
+    old_users = User.objects.filter(date_joined__lte=cutoff, is_archived=False).order_by("username")
+    for user in old_users.iterator():
+        if _is_last_working_admin(user):
+            continue
+        User.objects.filter(pk=user.pk).update(is_archived=True, archived_at=now)
+        users_archived += 1
 
-    # Dated rows that have no archive flag are removed once they are past 5 years.
-    # Do this before the user and course deletes so those counts are the aged rows.
-    attendance_deleted, _ = Attendance.objects.filter(class_date__lt=cutoff_date).delete()
-    marks_deleted, _ = AssessmentMark.objects.filter(date_recorded__lt=cutoff_date).delete()
-    conduct_deleted, _ = DisciplinaryHistory.objects.filter(incident_date__lt=cutoff_date).delete()
-    enrolments_deleted, _ = Enrollment.objects.filter(enrollment_date__lt=cutoff_date).delete()
+    old_courses = Course.objects.filter(created_at__lte=cutoff, is_archived=False)
+    courses_archived = old_courses.update(is_archived=True, archived_at=now)
 
-    users_to_delete = User.objects.filter(
-        Q(date_joined__lt=cutoff_dt) | Q(is_archived=True, archived_at__lt=cutoff_dt)
-    ).exclude(pk__in=protected_ids)
-    users_deleted = users_to_delete.count()
-    users_to_delete.delete()
-
-    courses_to_delete = Course.objects.filter(
-        Q(created_at__lt=cutoff_dt) | Q(is_archived=True, archived_at__lt=cutoff_dt)
+    users_deleted = 0
+    doomed_ids = list(
+        User.objects.filter(is_archived=True, archived_at__isnull=False, archived_at__lte=cutoff).values_list(
+            "pk", flat=True
+        )
     )
-    courses_deleted = courses_to_delete.count()
-    courses_to_delete.delete()
+    for user in User.objects.filter(pk__in=doomed_ids):
+        if _is_last_active_admin(user):
+            continue
+        user.delete()
+        users_deleted += 1
+
+    doomed_courses = Course.objects.filter(is_archived=True, archived_at__isnull=False, archived_at__lte=cutoff)
+    courses_deleted = doomed_courses.count()
+    doomed_courses.delete()
 
     return {
         "users_archived": users_archived,
         "users_deleted": users_deleted,
         "courses_archived": courses_archived,
         "courses_deleted": courses_deleted,
-        "attendance_deleted": attendance_deleted,
-        "marks_deleted": marks_deleted,
-        "conduct_deleted": conduct_deleted,
-        "enrolments_deleted": enrolments_deleted,
     }
 
 

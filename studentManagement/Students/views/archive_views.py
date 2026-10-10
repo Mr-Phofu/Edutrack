@@ -10,6 +10,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from ..audit import log_action
 from ..decorators import admin_required
 from ..models import AuditLog, Course, User
+from ..retention import archive_expired
 from ..viewhelpers import paginate
 from .user_admin_views import _is_last_active_admin
 
@@ -26,6 +27,8 @@ def _set_archived(record, archived):
 @admin_required
 @require_http_methods(["GET"])
 def admin_archive(request):
+    # Same job as `python manage.py archive_expired`. Opening this page runs it.
+    archive_expired()
     entity = (request.GET.get("entity") or "user").strip()
     if entity not in ("user", "course"):
         entity = "user"

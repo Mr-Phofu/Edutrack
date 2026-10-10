@@ -27,7 +27,6 @@
   form.addEventListener("submit", function () {
     if (!form.checkValidity()) return;
     submitBtn.disabled = true;
-    submitBtn.innerHTML =
-      '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Signing in';
+    submitBtn.textContent = "Please wait";
   });
 })();

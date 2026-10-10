@@ -4,13 +4,12 @@ from Students.retention import archive_expired
 
 
 class Command(BaseCommand):
-    help = "Archive records older than 5 years, then delete those past the archive point."
+    help = "Archive users and courses that are 5 years old, then delete ones archived for 5 years."
 
     def handle(self, *args, **options):
         result = archive_expired()
         self.stdout.write(
-            "Archived {users_archived} user(s) and {courses_archived} course(s), "
-            "then deleted {users_deleted} user(s) and {courses_deleted} course(s). "
-            "Also deleted {attendance_deleted} attendance row(s), {marks_deleted} mark(s), "
-            "{conduct_deleted} conduct row(s) and {enrolments_deleted} enrolment(s).".format(**result)
+            "Archived {users_archived} user(s) and {courses_archived} course(s). "
+            "Deleted {users_deleted} user(s) and {courses_deleted} course(s) "
+            "that were already archived for 5 years.".format(**result)
         )
