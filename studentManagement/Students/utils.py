@@ -11,11 +11,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.db.models import Count
 
-# ---------------------------------------------------------------------------
-# User ID rules (same shape as the original app)
-# ---------------------------------------------------------------------------
 
-# Student S + 7 digits, Admin A + 7 digits, Lecture L + 7 digits.
 STUDENT_ID_PATTERN = re.compile(r"S[0-9]{7}")
 ADMIN_ID_PATTERN = re.compile(r"A[0-9]{7}")
 LECTURE_ID_PATTERN = re.compile(r"L[0-9]{7}")
@@ -25,8 +21,6 @@ ADMIN_ID_RULE_TEXT = "Admin IDs must start with A and have 7 digits."
 LECTURE_ID_RULE_TEXT = "Lecture IDs must start with L and have 7 digits."
 STAFF_ID_RULE_TEXT = "Admin IDs start with A. Lecture IDs start with L. Both have 7 digits."
 
-# Password given to a new account when the admin does not type one.
-# The force-password-change middleware makes the person replace it on first sign-in.
 DEFAULT_PASSWORD = "Password123!"
 
 
@@ -110,13 +104,8 @@ def generate_user_id_for_role(role):
     raise ValueError(f"Unknown role: {role}")
 
 
-# ---------------------------------------------------------------------------
-# Percentages and South African achievement levels
-# ---------------------------------------------------------------------------
-
 TWO_PLACES = Decimal("0.01")
 
-# Each row is (lowest percentage, achievement level), checked from the top down
 ACHIEVEMENT_LEVEL_BANDS = (
     (Decimal("80"), 7),
     (Decimal("70"), 6),
@@ -127,7 +116,6 @@ ACHIEVEMENT_LEVEL_BANDS = (
     (Decimal("0"), 1),
 )
 
-# Printed on the report page so a student can see what each level means
 ACHIEVEMENT_LEVEL_LEGEND = (
     (7, "80 - 100"),
     (6, "70 - 79"),
@@ -139,17 +127,13 @@ ACHIEVEMENT_LEVEL_LEGEND = (
 )
 
 DISTINCTION_MIN = Decimal("75")
-# The academic report page awards its distinction badge from 80% (achievement level 7)
 REPORT_DISTINCTION_MIN = Decimal("80")
 PASS_MIN = Decimal("50")
 SUPPLEMENTARY_MIN = Decimal("40")
 
-# Marks in EduTrack are percentages, so every assessment is marked out of 100.
-# (There is no separate "max mark" column; bulk mark entry validates 0 <= mark <= this value.)
 ASSESSMENT_MIN_MARK = Decimal("0")
 ASSESSMENT_MAX_MARK = Decimal("100")
 
-# Overall standing printed on the academic transcript
 STANDING_DISTINCTION = "Distinction / Cum Laude"
 STANDING_GOOD = "Good Standing"
 STANDING_PROBATION = "Probation"
@@ -307,10 +291,6 @@ def course_mark_summary(student, course, published_only=True):
     return summary
 
 
-# ---------------------------------------------------------------------------
-# Attendance
-# ---------------------------------------------------------------------------
-
 ATTENDANCE_SUB_MINIMUM = Decimal("80")
 
 ATTENDANCE_PRESENT = "P"
@@ -347,7 +327,6 @@ def attendance_summary(records):
     excused = counts.get(ATTENDANCE_EXCUSED, 0)
 
     counted = present + late + absent
-    # Compare with whole numbers so rounding can never change the answer
     meets_minimum = None
     if counted:
         meets_minimum = (present + late) * 100 >= ATTENDANCE_SUB_MINIMUM * counted
@@ -372,10 +351,6 @@ def attendance_for_student(student, course=None):
     return attendance_summary(records)
 
 
-# ---------------------------------------------------------------------------
-# Conduct
-# ---------------------------------------------------------------------------
-
 CONDUCT_START_SCORE = 100
 CONDUCT_MIN_SCORE = 0
 CONDUCT_MAX_SCORE = 100
@@ -386,7 +361,6 @@ CONDUCT_GOOD_STANDING = "Good Standing"
 CONDUCT_FAIR = "Fair"
 CONDUCT_AT_RISK = "At Risk"
 
-# The most points a lecturer can add or remove in one entry
 CONDUCT_MAX_POINTS_PER_ENTRY = 100
 
 
@@ -415,11 +389,6 @@ def conduct_summary_for_student(student):
     changes = student.disciplinary_records.order_by("id").values_list("points", flat=True)
     score = calculate_conduct_score(changes)
     return {"score": score, "status": conduct_status_for_score(score)}
-
-
-# ---------------------------------------------------------------------------
-# JSON helpers for charts
-# ---------------------------------------------------------------------------
 
 
 def to_float(value):
