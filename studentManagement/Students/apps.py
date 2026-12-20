@@ -6,4 +6,4 @@ class StudentsConfig(AppConfig):
     name = "Students"
 
     def ready(self):
-        from . import audit  # noqa: F401  # connects login/logout signal handlers
+        from . import audit

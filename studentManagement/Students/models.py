@@ -77,6 +77,7 @@ class User(AbstractUser):
 class _ProfileMixin:
     # Shared steps for the Admin, Lecture and Student profiles
 
+
     def _link_user(self, user_id, role):
         # Keep the login account in step with the profile ID and role
         self.user.username = user_id
